@@ -23,7 +23,7 @@ export class AttractScene {
     ]);
     drawStarfield(ctx, W, H, 90, 11, t * 0.6, H * 0.72);
     // moon
-    const mx = W * 0.74 - this.look.x * 24;
+    const mx = W * 0.82 - this.look.x * 24;
     const my = H * 0.24 - this.look.y * 14;
     const mr = H * 0.145;
     ctx.save();

@@ -18,6 +18,10 @@ export type SongId =
   | 'light'
   | 'universe'
   | 'sculpture'
+  | 'lazyDream'
+  | 'lazyCosmic'
+  | 'lazyAquarium'
+  | 'lazyCloud'
   | 'none';
 
 export type SfxName =
@@ -115,6 +119,26 @@ const SONGS: Record<Exclude<SongId, 'none'>, SongDef> = {
     bpm: 76, root: 65, scale: [0, 2, 4, 7, 9], progression: [0, 4, 3, 5],
     timbre: 'marimba', drums: 'soft', bass: 'round', pad: true, arp: false,
     ambient: 'sparkle', energy: 0.3,
+  },
+  lazyDream: {
+    bpm: 58, root: 60, scale: [0, 2, 4, 7, 9], progression: [0, 5, 3, 4],
+    timbre: 'glass', drums: 'none', bass: 'round', pad: true, arp: true,
+    ambient: 'nightwind', energy: 0.14,
+  },
+  lazyCosmic: {
+    bpm: 52, root: 57, scale: [0, 3, 5, 7, 10], progression: [0, 4, 5, 2],
+    timbre: 'bell', drums: 'none', bass: 'round', pad: true, arp: false,
+    ambient: 'nightwind', energy: 0.12,
+  },
+  lazyAquarium: {
+    bpm: 64, root: 59, scale: [0, 2, 3, 7, 9], progression: [0, 3, 4, 5],
+    timbre: 'glass', drums: 'tick', bass: 'round', pad: true, arp: true,
+    ambient: 'water', energy: 0.2,
+  },
+  lazyCloud: {
+    bpm: 68, root: 65, scale: [0, 2, 4, 7, 9], progression: [0, 4, 3, 5],
+    timbre: 'flute', drums: 'none', bass: 'round', pad: true, arp: true,
+    ambient: 'sparkle', energy: 0.18,
   },
 };
 

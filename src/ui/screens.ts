@@ -46,7 +46,7 @@ export function homeScreen(s: HomeState): string {
   }).join('');
   const tabs = (Object.keys(GAME_CATEGORIES) as GameCategory[])
     .map((key) => `<button class="cat-tab ${key === s.category ? 'on' : ''}" data-action="category" data-category="${key}" role="tab" aria-selected="${key === s.category}">
-      <span class="cat-icon">${icons[key === 'play' ? 'play' : key === 'create' ? 'note' : 'globe']}</span>
+      <span class="cat-icon">${icons[key === 'play' ? 'play' : key === 'create' ? 'note' : key === 'lazy' ? 'moon' : 'globe']}</span>
       <span class="cat-text">${CATEGORY_META[key].label}<small>${CATEGORY_META[key].hint}</small></span>
     </button>`)
     .join('');
@@ -56,6 +56,12 @@ export function homeScreen(s: HomeState): string {
       ? 'Camera on · raise a hand to point'
       : 'Camera off';
   const length = playLengthInfo(s.settings.playLength);
+  const energy = s.settings.energyMode;
+  const energyInfo = energy === 'lazy'
+    ? { label: 'Lazy', hint: 'sofa-friendly hand play' }
+    : energy === 'relaxed'
+      ? { label: 'Relaxed', hint: 'gentle standing or sitting' }
+      : { label: 'Active', hint: 'full-body play' };
   return `<div class="screen screen-home" data-screen="home">
     <header class="home-top">
       <div class="brand">
@@ -82,6 +88,10 @@ export function homeScreen(s: HomeState): string {
       </div>
       <nav class="category-tabs" role="tablist" aria-label="Experience type">${tabs}</nav>
       <div class="length-row">
+        <button class="energy-pill ${energy}" data-action="cycle-energy" aria-label="Energy mode: ${energyInfo.label}. ${energyInfo.hint}. Tap to change.">
+          ${icons[energy === 'lazy' ? 'moon' : energy === 'relaxed' ? 'leaf' : 'play']}
+          <span><b>${energyInfo.label}</b><small>${energyInfo.hint}</small></span>
+        </button>
         <button class="length-pill" data-action="cycle-length" aria-label="Play length: ${length.label}. ${length.hint}. Tap to change.">
           ${icons.timer}
           <span><b>${length.label} play</b><small>${length.short} · ${length.hint}</small></span>
@@ -238,6 +248,7 @@ export interface SetupState {
   startEnabled: boolean;
   model: 'lite' | 'full';
   demoOnly: boolean;
+  lazy: boolean;
 }
 
 export function setupScreen(s: SetupState): string {
@@ -340,15 +351,17 @@ export function setupScreen(s: SetupState): string {
               </svg>
               <span class="avatar-mini">${icons.user}</span>
             </div>
-            <div class="calib-status" id="calib-status">${s.calibStatus}<small>${s.calibReady ? 'You are measured! Now try your moves.' : 'Head to feet inside the frame'}</small></div>
+            <div class="calib-status" id="calib-status">${s.calibStatus}<small>${s.lazy ? 'Sofa mode — hands and upper body are enough' : s.calibReady ? 'You are measured! Now try your moves.' : 'Head to feet inside the frame'}</small></div>
           </div>
-          <div class="move-checks">
+          ${s.lazy
+            ? `<div class="lazy-setup-note">${icons.moon}<span><b>No standing required.</b> Sit or recline — move a hand, point or pinch. The big camera panel on the left shows what the camera sees.</span></div>`
+            : `<div class="move-checks">
             ${check('jump', 'Jump', 'jump')}
             ${check('duck', 'Crouch', 'duck')}
             ${check('lean', 'Lean', 'lean')}
             ${check('arms', 'Arms up', 'reach')}
           </div>
-          <p class="setup-desc">These just teach the game your style. Miss one? No problem — you can start now.</p>
+          <p class="setup-desc">These just teach the game your style. Miss one? No problem — you can start now.</p>`}
           <div class="setup-ready">
             <span class="setup-ready-pip" aria-hidden="true">${pip('happy')}</span>
             <div><b>Everything stays on this device</b><span>Move naturally — the worlds are forgiving. A grown-up can hold the pause button at any time.</span></div>
@@ -360,7 +373,7 @@ export function setupScreen(s: SetupState): string {
           ${s.mode === 'live' ? `<button class="link-btn" data-action="use-demo">Use demo instead</button>` : ''}
           ${s.mode === 'live' ? `<button class="link-btn" data-action="skip-calibration">Skip setup</button>` : ''}
           <button class="btn btn-primary" id="setup-start" data-action="start-play" ${s.startEnabled ? '' : 'disabled'}>
-            ${icons.play} ${s.mode === 'demo' ? 'Play demo' : 'Start playing'}
+            ${icons.play} ${s.mode === 'demo' ? 'Play demo' : s.lazy ? 'Start relaxing' : 'Start playing'}
           </button>
         </div>
         <p class="privacy" style="text-align:left;margin:0">${s.model === 'full' ? 'Full tracking' : 'Lightweight tracking'} · local only · MIT/Apache-2.0</p>
@@ -406,13 +419,17 @@ export function hudHTML(meta: GameMeta, demo: boolean): string {
 }
 
 export function countdownHTML(meta: GameMeta): string {
+  const lazy = meta.category === 'lazy';
+  const hints = lazy
+    ? [['arms', 'Point'], ['reach', 'Pinch'], ['dance', 'Open palm']] as const
+    : meta.movement.slice(0, 3).map((m) => [m, m === 'arms' ? 'Arms wide' : m === 'reach' ? 'Reach up' : m === 'duck' ? 'Crouch' : m === 'run' ? 'Run' : m === 'lean' ? 'Lean' : m === 'dance' ? 'Dance' : 'Jump'] as const);
   return `<div class="countdown" id="countdown">
     <div class="count-title">${meta.title}</div>
     <div class="count-num" id="count-num">3</div>
     <div class="count-hints">
-      ${meta.movement.slice(0, 3).map((m) => `<span class="count-hint">${moveIcon(m)}${m === 'arms' ? 'Arms wide' : m === 'reach' ? 'Reach up' : m === 'duck' ? 'Crouch' : m === 'run' ? 'Run' : m === 'lean' ? 'Lean' : m === 'dance' ? 'Dance' : 'Jump'}</span>`).join('')}
+      ${hints.map(([m, label]) => `<span class="count-hint">${moveIcon(m)}${label}</span>`).join('')}
     </div>
-    <div class="count-sub">Get ready…</div>
+    <div class="count-sub">${lazy ? 'Get comfy…' : 'Get ready…'}</div>
   </div>`;
 }
 
@@ -533,6 +550,9 @@ export interface SheetState {
 export function parentSheet(s: SheetState): string {
   const diffs: Array<[string, string]> = [['auto', 'Auto'], ['gentle', 'Gentle'], ['normal', 'Normal'], ['brave', 'Brave']];
   const lengths: Array<[string, string]> = PLAY_LENGTHS.map((l) => [l.id, l.label]);
+  const energies: Array<[string, string]> = [['active', 'Active'], ['relaxed', 'Relaxed'], ['lazy', 'Lazy']];
+  const postures: Array<[string, string]> = [['auto', 'Auto'], ['standing', 'Standing'], ['seated', 'Sitting'], ['reclining', 'Reclining']];
+  const corners: Array<[string, string]> = [['tr', 'Top R'], ['tl', 'Top L'], ['br', 'Bottom R'], ['bl', 'Bottom L']];
   const sessions: Array<[number, string]> = [[0, 'Off'], [10, '10m'], [15, '15m'], [20, '20m'], [30, '30m']];
   const qualities: Array<[string, string]> = [['auto', 'Auto'], ['high', 'High'], ['balanced', 'Balanced'], ['lite', 'Lite']];
   const models: Array<[string, string]> = [['lite', 'Light'], ['full', 'Full']];
@@ -577,6 +597,10 @@ export function parentSheet(s: SheetState): string {
         <div class="sheet-section">
           <h3>Play</h3>
           <div class="setting-row">
+            <div class="label">Energy mode <small>Active, gentle or sofa-friendly</small></div>
+            ${seg('energy', energies, s.settings.energyMode)}
+          </div>
+          <div class="setting-row">
             <div class="label">Difficulty <small>Games also adapt by themselves</small></div>
             ${seg('difficulty', diffs, s.settings.difficulty)}
           </div>
@@ -618,6 +642,23 @@ export function parentSheet(s: SheetState): string {
           <div class="setting-row">
             <div class="label">Live player <small>Project the camera into the worlds</small></div>
             <button class="switch ${s.settings.liveCamera ? 'on' : ''}" data-action="toggle-live-camera" aria-label="Live camera visuals" aria-pressed="${s.settings.liveCamera}"></button>
+          </div>
+          <div class="setting-row">
+            <div class="label">Camera preview <small>Always-visible trust preview</small></div>
+            <button class="switch ${s.settings.showPreview ? 'on' : ''}" data-action="toggle-preview" aria-label="Show camera preview" aria-pressed="${s.settings.showPreview}"></button>
+          </div>
+          <div class="setting-row">
+            <div class="label">Preview corner</div>
+            ${seg('corner', corners, s.settings.previewCorner)}
+          </div>
+          <div class="setting-row">
+            <div class="label">Preview size</div>
+            <input type="range" min="0.11" max="0.3" step="0.01" value="${s.settings.previewSize}" data-setting="previewSize" aria-label="Preview size">
+            <span class="value" data-value="previewSize">${Math.round(s.settings.previewSize * 100)}%</span>
+          </div>
+          <div class="setting-row">
+            <div class="label">Body position <small>Auto is best; override if needed</small></div>
+            ${seg('posture', postures, s.settings.postureMode)}
           </div>
           <div class="setting-row">
             <div class="label">Tracking model <small>Light is faster; Full is sharper</small></div>

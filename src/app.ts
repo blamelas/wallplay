@@ -3,10 +3,11 @@ import { Stage } from './render/stage';
 import { Fx } from './render/fx';
 import { Camera, CameraError } from './vision/camera';
 import { PoseTracker } from './vision/pose';
+import { HandTracker, associateHands, handsFromBody } from './vision/hands';
 import { MovementEngine } from './vision/movement';
 import { DemoInput } from './vision/sim';
 import { MultiPlayerTracker, livePlayerFromBody } from './vision/multiplayer';
-import type { BodyState, Landmarks } from './vision/types';
+import type { BodyState, Landmarks, TrackedHand } from './vision/types';
 import { emptyBody } from './vision/types';
 import {
   loadSettings, saveSettings, loadProgress, saveProgress, clearAllLocalData,
@@ -39,6 +40,22 @@ export class App {
   private attract = new AttractScene();
   private camera: Camera;
   private tracker: PoseTracker | null = null;
+  private handTracker: HandTracker | null = null;
+  private handReady = false;
+  private handError = '';
+  private lastHands: TrackedHand[] = [];
+  private lastHandDetectAt = 0;
+  private handInterval = 80;
+  private previewCanvas: HTMLCanvasElement | null = null;
+  private previewStatus: HTMLElement | null = null;
+  private previewWrap: HTMLElement | null = null;
+  private previewAt = 0;
+  private gestureCooldown = 0;
+  private gestureDwellTarget: HTMLElement | null = null;
+  private gestureDwell = 0;
+  private gestureLastKey = '';
+  private gestureFist = 0;
+  private postureSuggested = false;
   private movement = new MovementEngine();
   private multiPlayer = new MultiPlayerTracker();
   private demo = new DemoInput();
@@ -128,11 +145,13 @@ export class App {
     this.stage.setQualityScale(this.qualityScale);
     this.fx.budget = this.qualityScale;
     this.camera.onEnded = () => this.onCameraEnded();
+    this.movement.postureOverride = this.settings.postureMode;
+    this.buildPreview();
     this.bindEvents();
     this.showWelcome();
     this.lastFrame = performance.now();
     this.raf = requestAnimationFrame(this.tick);
-    window.addEventListener('resize', () => this.applyOverscan());
+    window.addEventListener('resize', () => { this.applyOverscan(); this.applyPreviewSettings(); });
     window.addEventListener('orientationchange', () => this.applyOverscan());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
@@ -145,6 +164,77 @@ export class App {
   }
 
   // ------------------------------------------------------------- lifecycle
+
+  private buildPreview() {
+    const wrap = document.createElement('div');
+    wrap.id = 'wall-preview';
+    wrap.setAttribute('aria-live', 'polite');
+    wrap.innerHTML = `<div class="preview-frame">
+      <canvas id="preview-canvas" width="480" height="360" aria-label="Live camera preview with tracking"></canvas>
+      <div class="preview-off"><b>Camera off</b><span data-preview-off>No camera stream</span></div>
+      <div class="preview-top"><span class="preview-dot"></span><b>LIVE</b><span data-preview-count>looking for you</span></div>
+      <div class="preview-bottom"><span data-preview-status>tracking locally</span><span class="preview-lock">LOCAL</span></div>
+    </div>`;
+    document.getElementById('root')!.appendChild(wrap);
+    this.previewWrap = wrap;
+    this.previewCanvas = wrap.querySelector('#preview-canvas');
+    this.previewStatus = wrap.querySelector('[data-preview-status]');
+    this.applyPreviewSettings();
+  }
+
+  private applyPreviewSettings() {
+    const wrap = this.previewWrap;
+    if (!wrap) return;
+    wrap.classList.remove('tr', 'tl', 'br', 'bl');
+    wrap.classList.add(this.settings.previewCorner);
+    const px = Math.round(Math.max(170, Math.min(420, Math.min(window.innerWidth, window.innerHeight) * this.settings.previewSize)));
+    wrap.style.setProperty('--preview-w', `${px}px`);
+  }
+
+  private updatePreview(now: number) {
+    const wrap = this.previewWrap;
+    if (!wrap) return;
+    const cameraOn = this.inputMode === 'camera' && this.camera.active;
+    const inSession = this.screen === 'game';
+    const visible = this.settings.showPreview && cameraOn && !this.parentOpen && inSession;
+    wrap.classList.toggle('show', visible);
+    wrap.classList.toggle('off', this.settings.showPreview && !cameraOn && this.screen === 'game' && !!this.cameraError);
+    if (!visible && !wrap.classList.contains('off')) return;
+    if (now - this.previewAt < 55) return;
+    this.previewAt = now;
+    const off = wrap.querySelector<HTMLElement>('[data-preview-off]');
+    if (!cameraOn) {
+      if (off) off.textContent = this.cameraError ? 'Camera unavailable — check Parents’ corner' : 'Camera is not running';
+      return;
+    }
+    if (this.previewCanvas) {
+      this.camera.drawPreview(this.previewCanvas, this.lastPrimary ?? undefined, this.body.handState.hands, 'contain');
+    }
+    const people = this.body.bodyCount || (this.body.present ? 1 : 0);
+    const hands = this.body.handState.count;
+    const handWord = this.body.handState.available ? (hands === 1 ? 'hand' : 'hands') : (hands === 1 ? 'wrist' : 'wrists');
+    const count = wrap.querySelector<HTMLElement>('[data-preview-count]');
+    if (count) count.textContent = people
+      ? `${people} ${people === 1 ? 'person' : 'people'} · ${hands} ${handWord}`
+      : hands ? `${hands} ${handWord} · no body` : 'looking for you';
+    if (this.previewStatus) {
+      const posture = this.body.posture.posture;
+      const label = !this.body.handState.available
+        ? posture === 'standing' ? 'standing · pose wrists' : posture === 'unknown' ? 'upper body · local' : `${posture} · pose wrists`
+        : !people && hands ? 'hand only · local'
+          : posture === 'standing' ? 'standing · hands + body' : posture === 'unknown' ? 'upper body · local' : `${posture} · hands`;
+      this.previewStatus.textContent = label;
+    }
+  }
+
+  private toastPostureSuggestion() {
+    if (this.postureSuggested) return;
+    if (this.settings.energyMode === 'lazy') return;
+    if (!this.body.posture.suggestion) return;
+    this.postureSuggested = true;
+    const mode = this.body.posture.posture === 'reclining' ? 'reclining' : 'sitting';
+    this.toast(`You look ${mode} — LAZY worlds are made for the sofa. Tap the energy pill.`);
+  }
 
   private showWelcome() {
     this.screen = 'welcome';
@@ -173,6 +263,7 @@ export class App {
     this.warmedCache = true;
     const urls = [
       '/models/pose_landmarker_lite.task',
+      '/models/hand_landmarker.task',
       '/wasm/vision_wasm_internal.js',
       '/wasm/vision_wasm_internal.wasm',
     ];
@@ -294,6 +385,7 @@ export class App {
       startEnabled: false,
       model: this.settings.visionModel,
       demoOnly: false,
+      lazy: GAME_META[id]?.category === 'lazy',
     };
   }
 
@@ -307,12 +399,20 @@ export class App {
     this.setupSkipped = false;
     this.calibReady = !!this.movement.calibration;
     this.calibActive = false;
+    const lazy = GAME_META[id]?.category === 'lazy';
     if (live) {
       this.setupState.mode = 'live';
       this.setupState.source = 'camera';
+      if (lazy) {
+        // Sofa play does not require a standing full-body calibration.
+        this.movement.cancelCalibration();
+        this.calibReady = true;
+        this.setupState.calibProgress = 1;
+        this.setupState.calibStatus = 'Sit comfortably';
+      }
       this.setupState.calibReady = this.calibReady;
-      this.setupState.calibProgress = this.calibReady ? 1 : 0;
-      this.setupState.calibStatus = this.calibReady ? 'You are measured!' : 'Stand tall';
+      if (!lazy) this.setupState.calibProgress = this.calibReady ? 1 : 0;
+      this.setupState.calibStatus = lazy ? 'Sit comfortably' : this.calibReady ? 'You are measured!' : 'Stand tall';
       this.setupState.startEnabled = this.calibReady;
       if (!this.calibReady) {
         this.movement.beginCalibration();
@@ -364,7 +464,7 @@ export class App {
         this.trackerReady = false;
         await this.tracker.init((stage, pct) => {
           if (token !== this.cameraToken) return;
-          const p = 0.16 + (pct ?? 0) * 0.8;
+          const p = 0.16 + (pct ?? 0) * 0.5;
           this.setLoading(stage, p);
         });
         if (token !== this.cameraToken) {
@@ -376,6 +476,29 @@ export class App {
       } else {
         this.trackerReady = true;
       }
+      const needHands = !this.handTracker || !this.handTracker.ready;
+      if (needHands) {
+        this.handTracker?.close();
+        this.handTracker = new HandTracker();
+        this.handReady = false;
+        await this.handTracker.init((stage, pct) => {
+          if (token !== this.cameraToken) return;
+          const p = 0.66 + (pct ?? 0) * 0.32;
+          this.setLoading(stage, p);
+        });
+        if (token !== this.cameraToken) {
+          this.camera.stop();
+          this.handTracker.close();
+          return;
+        }
+        this.handReady = this.handTracker.ready;
+        this.handError = this.handTracker.error;
+        this.handInterval = 110;
+      } else {
+        this.handReady = true;
+        this.handError = '';
+      }
+      this.setLoading('Ready', 1);
       this.detectionInterval = 42;
       this.inputMode = 'camera';
       this.lastPrimary = null;
@@ -384,15 +507,16 @@ export class App {
       this.movement.reset();
       this.multiPlayer.reset();
       this.lastPoses = [];
-      this.calibReady = false;
-      this.calibActive = true;
-      this.movement.beginCalibration();
+      const lazyStart = GAME_META[this.selectedGameId as GameId]?.category === 'lazy';
+      this.calibReady = lazyStart;
+      this.calibActive = !lazyStart;
+      if (!lazyStart) this.movement.beginCalibration();
       this.setupState.mode = 'live';
       this.setupState.source = 'camera';
-      this.setupState.calibReady = false;
-      this.setupState.calibProgress = 0;
-      this.setupState.calibStatus = 'Stand tall';
-      this.setupState.startEnabled = false;
+      this.setupState.calibReady = lazyStart;
+      this.setupState.calibProgress = lazyStart ? 1 : 0;
+      this.setupState.calibStatus = lazyStart ? 'Sit comfortably' : 'Stand tall';
+      this.setupState.startEnabled = lazyStart;
       this.checks = { jump: false, duck: false, lean: false, arms: false };
       this.setupState.model = this.settings.visionModel;
       if (this.screen === 'setup') this.renderSetup();
@@ -894,6 +1018,36 @@ export class App {
     });
   }
 
+  private cycleEnergy() {
+    const order: Settings['energyMode'][] = ['active', 'relaxed', 'lazy'];
+    const i = order.indexOf(this.settings.energyMode);
+    this.settings.energyMode = order[(i + 1) % order.length];
+    saveSettings(this.settings);
+    this.homeCategory = this.settings.energyMode === 'lazy' ? 'lazy' : this.settings.energyMode === 'relaxed' ? 'create' : 'play';
+    this.goHome();
+    const info = this.settings.energyMode === 'lazy'
+      ? 'LAZY · sofa worlds, hands only'
+      : this.settings.energyMode === 'relaxed'
+        ? 'RELAXED · gentle sitting or standing'
+        : 'ACTIVE · full-body worlds';
+    this.toast(info);
+    this.audio.sfx('select');
+  }
+
+  private refreshEnergyChip() {
+    const chip = this.ui.querySelector<HTMLElement>('.energy-pill');
+    if (!chip) return;
+    const mode = this.settings.energyMode;
+    const label = mode === 'lazy' ? 'Lazy' : mode === 'relaxed' ? 'Relaxed' : 'Active';
+    const hint = mode === 'lazy' ? 'sofa-friendly hand play' : mode === 'relaxed' ? 'gentle standing or sitting' : 'full-body play';
+    chip.classList.remove('active', 'relaxed', 'lazy');
+    chip.classList.add(mode);
+    const b = chip.querySelector('b');
+    const small = chip.querySelector('small');
+    if (b) b.textContent = label;
+    if (small) small.textContent = hint;
+  }
+
   private cycleLength() {
     const order: Settings['playLength'][] = ['quick', 'normal', 'long', 'endless'];
     const i = order.indexOf(this.settings.playLength);
@@ -924,6 +1078,21 @@ export class App {
       const info = playLengthInfo(this.settings.playLength);
       this.toast(`World length: ${info.label} · ${info.short} — ${info.hint}`);
       this.refreshLengthChip();
+    } else if (name === 'energy') {
+      this.settings.energyMode = value as Settings['energyMode'];
+      this.setSeg(name, value);
+      this.refreshEnergyChip();
+      this.homeCategory = value === 'lazy' ? 'lazy' : value === 'relaxed' ? 'create' : 'play';
+      this.toast(value === 'lazy' ? 'LAZY mode — sofa worlds' : value === 'relaxed' ? 'RELAXED mode' : 'ACTIVE mode');
+    } else if (name === 'corner') {
+      this.settings.previewCorner = value as Settings['previewCorner'];
+      this.setSeg(name, value);
+      this.applyPreviewSettings();
+    } else if (name === 'posture') {
+      this.settings.postureMode = value as Settings['postureMode'];
+      this.movement.postureOverride = this.settings.postureMode;
+      this.setSeg(name, value);
+      this.toast(value === 'auto' ? 'Body position: automatic' : `Body position: ${value}`);
     } else if (name === 'session') {
       this.settings.sessionMinutes = parseInt(value, 10);
       this.setSeg(name, value);
@@ -946,7 +1115,7 @@ export class App {
     saveSettings(this.settings);
   }
 
-  private toggleSetting(name: 'muted' | 'reducedMotion' | 'allowArtworkDownload' | 'liveCamera', el: HTMLElement) {
+  private toggleSetting(name: 'muted' | 'reducedMotion' | 'allowArtworkDownload' | 'liveCamera' | 'showPreview', el: HTMLElement) {
     this.settings[name] = !this.settings[name];
     el.classList.toggle('on', this.settings[name]);
     el.setAttribute('aria-pressed', String(this.settings[name]));
@@ -963,6 +1132,10 @@ export class App {
     }
     if (name === 'liveCamera') {
       this.toast(this.settings.liveCamera ? 'Live player on' : 'Live player hidden — illustrated world');
+    }
+    if (name === 'showPreview') {
+      this.applyPreviewSettings();
+      this.toast(this.settings.showPreview ? 'Camera preview on' : 'Camera preview hidden');
     }
     this.applySettings();
   }
@@ -1065,6 +1238,9 @@ export class App {
       case 'cycle-length':
         this.cycleLength();
         break;
+      case 'cycle-energy':
+        this.cycleEnergy();
+        break;
       case 'parents': {
         e.stopPropagation();
         this.openParentSheet();
@@ -1162,6 +1338,9 @@ export class App {
       case 'set-model':
       case 'set-reminder':
       case 'set-length':
+      case 'set-energy':
+      case 'set-corner':
+      case 'set-posture':
         this.changeSetting(action.replace('set-', ''), target.dataset.value ?? '');
         break;
       case 'toggle-mute':
@@ -1175,6 +1354,9 @@ export class App {
         break;
       case 'toggle-live-camera':
         this.toggleSetting('liveCamera', target);
+        break;
+      case 'toggle-preview':
+        this.toggleSetting('showPreview', target);
         break;
       case 'camera-setup':
         this.cameraSetupFromParents();
@@ -1203,6 +1385,12 @@ export class App {
       const label = this.ui.querySelector<HTMLElement>('[data-value="overscan"]');
       if (label) label.textContent = `${Math.round(value * 100)}%`;
       this.applySettings();
+    } else if (key === 'previewSize') {
+      this.settings.previewSize = value;
+      const label = this.ui.querySelector<HTMLElement>('[data-value="previewSize"]');
+      if (label) label.textContent = `${Math.round(value * 100)}%`;
+      this.applyPreviewSettings();
+      saveSettings(this.settings);
     }
   }
 
@@ -1359,10 +1547,14 @@ export class App {
     }
     // status copy
     const status = document.getElementById('calib-status');
+    const lazySetup = GAME_META[this.setupState.gameId as GameId]?.category === 'lazy';
     if (status) {
       let main: string;
       let sub: string;
-      if (!this.body.present) {
+      if (lazySetup) {
+        main = this.body.handState.count > 0 || this.body.present ? 'Ready when you are' : 'Sit into view';
+        sub = 'Sofa mode — hands and upper body are enough';
+      } else if (!this.body.present) {
         main = 'Step into the frame';
         sub = 'Head to feet inside the golden zone';
       } else if (!this.calibReady) {
@@ -1384,25 +1576,26 @@ export class App {
     // chips
     const lightOk = this.camera.stats.ok;
     const height = this.body.height;
-    const distanceOk = this.body.present && height > 0.26 && height < 0.94;
-    const distanceHint = !this.body.present ? 'Step into view' : height <= 0.26 ? 'Closer, please' : height >= 0.94 ? 'A step back' : 'Nice distance';
-    const centered = this.body.present && this.body.x > 0.24 && this.body.x < 0.76;
+    const seen = this.body.present || (lazySetup && this.body.handState.count > 0);
+    const distanceOk = lazySetup ? seen : this.body.present && height > 0.26 && height < 0.94;
+    const distanceHint = lazySetup ? (seen ? 'No standing needed' : 'Show a hand') : !this.body.present ? 'Step into view' : height <= 0.26 ? 'Closer, please' : height >= 0.94 ? 'A step back' : 'Nice distance';
+    const centered = lazySetup ? seen : this.body.present && this.body.x > 0.24 && this.body.x < 0.76;
     this.setupState.chips = {
-      body: this.body.present,
+      body: seen,
       light: lightOk,
       distance: distanceOk,
       center: centered,
     };
     this.setupState.lightWarn = !lightOk;
     this.setupState.distanceHint = distanceHint;
-    const chipsKey = `${+this.body.present}${+lightOk}${+distanceOk}${+centered}${distanceHint}`;
+    const chipsKey = `${+seen}${+lightOk}${+distanceOk}${+centered}${distanceHint}`;
     if (chipsKey !== this.lastChipsKey) {
       this.lastChipsKey = chipsKey;
       const wrap = document.getElementById('setup-chips');
       if (wrap) {
         const chip = (on: boolean, text: string) => `<span class="chip ${on ? 'ok' : 'warn'}"><span class="dot"></span>${text}</span>`;
         wrap.innerHTML = [
-          chip(this.body.present, this.body.present ? 'I can see you' : 'Looking for you…'),
+          chip(seen, seen ? (this.body.present ? 'I can see you' : 'I can see your hand') : 'Looking for you…'),
           chip(lightOk, lightOk ? 'Light looks good' : 'A little dark'),
           chip(distanceOk, distanceOk ? 'Nice distance' : distanceHint),
           chip(centered, centered ? 'Centred' : 'Move to centre'),
@@ -1455,6 +1648,9 @@ export class App {
     }
     if (this.screen === 'setup') this.updateSetupDynamic(dt);
     if (this.screen === 'home') this.updateBodyCursor(dt);
+    this.updateGestureNav(dt);
+    this.toastPostureSuggestion();
+    this.updatePreview(now);
     this.maybeAdapt(now);
     this.raf = requestAnimationFrame(this.tick);
   };
@@ -1466,6 +1662,8 @@ export class App {
     if (this.inputMode === 'demo') {
       this.body = this.demo.update(dt);
       this.body.players = [livePlayerFromBody(this.body)];
+      this.body.handState = handsFromBody(this.body, false);
+      this.movement.postureOverride = this.settings.postureMode;
       this.lastPrimary = null;
       this.session?.setVisionMasks([]);
       return;
@@ -1481,12 +1679,27 @@ export class App {
         this.session?.setVisionMasks(res.masks);
         this.camera.sampleStats(now);
       }
+      if (this.handReady && this.handTracker && now - this.lastHandDetectAt >= this.handInterval) {
+        const wantsFast = this.screen === 'home' || this.session?.meta.category === 'lazy';
+        this.handInterval = wantsFast ? 85 : Math.max(130, Math.round((this.handTracker.avgMs || 20) * 3.2));
+        this.lastHandDetectAt = now;
+        try {
+          this.lastHands = this.handTracker.detect(this.camera.video, now);
+        } catch {
+          this.lastHands = [];
+        }
+      }
+      this.movement.postureOverride = this.settings.postureMode;
       this.body = this.movement.update(this.lastPrimary, dt, this.lastSecond);
       this.body.players = this.multiPlayer.update(this.lastPoses, dt);
+      this.body.handState = this.lastHands.length
+        ? { present: true, count: this.lastHands.filter((h) => h.present).length, hands: associateHands(this.lastHands.filter((h) => h.present), this.body), updatedAt: now, available: true, error: '' }
+        : handsFromBody(this.body, false, this.handError || 'using pose wrists');
       if (inSetup) this.updateSetupChipsLight();
       return;
     }
     this.body = emptyBody('camera');
+    this.body.handState = { present: false, count: 0, hands: [], updatedAt: now, available: this.handReady, error: this.handError };
   }
 
   private updateSetupChipsLight() {
@@ -1496,6 +1709,11 @@ export class App {
   private updateBodyCursor(dt: number) {
     const cursor = document.getElementById('body-cursor');
     if (!cursor) return;
+    if (this.body.handState.available && this.body.handState.count > 0 && this.inputMode === 'camera') {
+      cursor.classList.remove('on');
+      this.clearDwell();
+      return;
+    }
     const pointing = this.body.reach && this.body.reachSide !== 0;
     const show = this.inputMode === 'camera' && this.body.present && pointing && !this.parentOpen && this.screen === 'home';
     if (!show) {
@@ -1514,7 +1732,7 @@ export class App {
     cursor.style.left = `${x}px`;
     cursor.style.top = `${y}px`;
     const el = document.elementFromPoint(x, y) as HTMLElement | null;
-    const card = el?.closest<HTMLElement>('[data-action="play"], [data-action="category"], [data-action="cycle-length"]') ?? null;
+    const card = el?.closest<HTMLElement>('[data-action="play"], [data-action="category"], [data-action="cycle-length"], [data-action="cycle-energy"]') ?? null;
     if (card) {
       const key = card.dataset.game ?? card.dataset.category ?? card.dataset.action ?? '';
       if (key !== this.dwellKey) {
@@ -1537,12 +1755,108 @@ export class App {
 
   private clearDwell() {
     if (this.cursorTarget) this.cursorTarget.classList.remove('dwell');
-    this.ui.querySelectorAll<HTMLElement>('.card.dwell, .cat-tab.dwell, .length-pill.dwell').forEach((c) => c.classList.remove('dwell'));
+    this.ui.querySelectorAll<HTMLElement>('.card.dwell, .cat-tab.dwell, .length-pill.dwell, .energy-pill.dwell').forEach((c) => c.classList.remove('dwell'));
     this.cursorTarget = null;
     this.dwell = 0;
     this.dwellKey = '';
     const cursor = document.getElementById('body-cursor');
     cursor?.classList.remove('dwelling');
+  }
+
+  private updateGestureNav(dt: number) {
+    const cursor = document.getElementById('body-cursor');
+    if (!cursor) return;
+    this.gestureCooldown = Math.max(0, this.gestureCooldown - dt);
+    const hands = this.body.handState?.hands?.filter((h) => h.present) ?? [];
+    const primary = hands.sort((a, b) => b.confidence - a.confidence)[0];
+    if (!primary) {
+      cursor.classList.remove('hand');
+      if (this.gestureDwellTarget) this.gestureDwellTarget.classList.remove('dwell');
+      this.gestureDwellTarget = null;
+      this.gestureDwell = 0;
+      return;
+    }
+    // Global gestures work even while an experience is running.
+    if (this.screen === 'game' && this.session?.phase === 'playing') {
+      if (primary.wave && this.gestureCooldown <= 0) {
+        this.gestureCooldown = 1.4;
+        this.pauseGame();
+        this.audio.sfx('soft');
+        return;
+      }
+      if (primary.fist) {
+        this.gestureFist += dt;
+        if (this.gestureFist > 0.85 && this.gestureCooldown <= 0) {
+          this.gestureCooldown = 1.2;
+          this.gestureFist = 0;
+          this.pauseGame();
+          this.audio.sfx('soft');
+          return;
+        }
+      } else {
+        this.gestureFist = 0;
+      }
+      cursor.classList.remove('hand');
+      return;
+    }
+    this.gestureFist = 0;
+    const overlayNav = this.overlay === 'pause' || this.overlay === 'results';
+    const canNavigate = this.inputMode === 'camera' && (this.screen === 'home' || overlayNav) && !this.parentOpen;
+    if (!canNavigate) {
+      cursor.classList.remove('hand');
+      if (this.gestureDwellTarget) this.gestureDwellTarget.classList.remove('dwell');
+      this.gestureDwellTarget = null;
+      this.gestureDwell = 0;
+      return;
+    }
+    // One clear cursor and a visible confirmation ring; never mandatory.
+    cursor.classList.add('on', 'hand');
+    cursor.dataset.gesture = primary.pinching ? 'PINCH' : primary.palm ? 'PALM' : primary.gesture === 'fist' ? 'FIST' : 'POINT';
+    const point = primary.landmarks?.[8] ?? { x: primary.x, y: primary.y };
+    const x = point.x * window.innerWidth;
+    const y = point.y * window.innerHeight;
+    cursor.style.left = `${x}px`;
+    cursor.style.top = `${y}px`;
+    const el = document.elementFromPoint(x, y) as HTMLElement | null;
+    const target = el?.closest<HTMLElement>('[data-action], .card, .cat-tab, .length-pill, .energy-pill, a.btn') ?? null;
+    if (!target || target.dataset.action === 'hold-pause') {
+      if (this.gestureDwellTarget) this.gestureDwellTarget.classList.remove('dwell');
+      this.gestureDwellTarget = null;
+      this.gestureDwell = 0;
+      cursor.classList.remove('dwelling');
+      return;
+    }
+    const key = `${target.dataset.action ?? ''}|${target.dataset.game ?? ''}|${target.dataset.category ?? ''}|${target.textContent?.slice(0, 30) ?? ''}`;
+    if (key !== this.gestureLastKey) {
+      if (this.gestureDwellTarget) this.gestureDwellTarget.classList.remove('dwell');
+      this.gestureDwellTarget = target;
+      this.gestureLastKey = key;
+      this.gestureDwell = 0;
+      target.classList.add('dwell');
+      this.audio.sfx('hover', { volume: 0.3 });
+    }
+    this.gestureDwell += dt;
+    cursor.classList.add('dwelling');
+    cursor.style.setProperty('--dwell', `${Math.min(360, (this.gestureDwell / 1.1) * 360)}deg`);
+    const confirm = primary.pinching;
+    const threshold = confirm ? 0.18 : primary.palm ? 0.75 : 1.1;
+    if (this.gestureDwell >= threshold && this.gestureCooldown <= 0) {
+      this.gestureCooldown = 0.9;
+      this.gestureDwell = 0;
+      target.click();
+      cursor.classList.remove('dwelling');
+      this.audio.sfx('select');
+      this.clearDwell();
+    }
+    // Waving is the universal back/cancel gesture.
+    if (primary.wave && this.gestureCooldown <= 0) {
+      this.gestureCooldown = 1.4;
+      if (this.parentOpen) this.closeParentSheet();
+      else if (overlayNav) {
+        if (this.overlay === 'results') this.worldsOrHome();
+        else this.session?.resume();
+      } else if (this.screen === 'home') this.goHome();
+    }
   }
 
   private maybeAdapt(now: number) {
@@ -1578,6 +1892,8 @@ export class App {
     this.audio.setVolumes({
       master: this.settings.master, music: this.settings.music, sfx: this.settings.sfx, muted: this.settings.muted,
     });
+    this.movement.postureOverride = this.settings.postureMode;
+    this.applyPreviewSettings();
     document.body.classList.toggle('reduce-motion', this.settings.reducedMotion);
     this.applyOverscan();
     if (this.settings.quality !== 'auto') {
@@ -1656,6 +1972,14 @@ export class App {
         motion: +this.body.motion.toFixed(3),
         source: this.body.source,
       },
+      posture: { ...this.body.posture },
+      hands: {
+        available: this.body.handState.available,
+        ready: this.handReady,
+        count: this.body.handState.count,
+        gestures: this.body.handState.hands.map((h) => ({ gesture: h.gesture, player: h.playerId, side: h.side, conf: +h.confidence.toFixed(2) })),
+      },
+      preview: { shown: !!this.previewWrap?.classList.contains('show'), screen: this.screen },
       settings: this.settings,
       stars: this.progress.games,
       audio: this.audio.contextState,

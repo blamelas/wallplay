@@ -178,23 +178,91 @@ export const GAME_META: Record<GameId, GameMeta> = {
     par: [0, 0, 0], duration: 'open play', category: 'explore', cameraStyle: 'mirror',
     openEnded: true, bodyMusic: false,
   },
+  dreamPainter: {
+    id: 'dreamPainter', number: '14', title: 'Dream Painter', kicker: 'PAINT WITH A FINGER',
+    blurb: 'A dark, velvety studio for a resting body. A fingertip leaves ribbons of light, a pinch grows a flower, and the colours drift even when you are still.',
+    cardLine: 'Paint from the sofa', movement: ['arms', 'reach'],
+    accent: '#FF9F6B', accent2: '#B79CFF', scoreIcon: 'sparkle', scoreLabel: 'light',
+    par: [0, 0, 0], duration: 'open play', category: 'lazy', cameraStyle: 'mirror',
+    openEnded: true, bodyMusic: false,
+  },
+  cosmicTouch: {
+    id: 'cosmicTouch', number: '15', title: 'Cosmic Touch', kicker: 'TOUCH THE NIGHT SKY',
+    blurb: 'A slow universe floats within reach. Point at stars to wake them, pinch a planet to set it alight, and open a palm to send a galaxy rippling outward.',
+    cardLine: 'Wake the stars', movement: ['reach', 'arms'],
+    accent: '#B79CFF', accent2: '#7CC7FF', scoreIcon: 'star', scoreLabel: 'stars',
+    par: [0, 0, 0], duration: 'open play', category: 'lazy', cameraStyle: 'mirror',
+    openEnded: true, bodyMusic: false,
+  },
+  magicBubbles: {
+    id: 'magicBubbles', number: '16', title: 'Magic Bubbles', kicker: 'A SOFA-SIZED LAGOON',
+    blurb: 'Soft bubbles drift through the room. Guide them with slow hands, push a few away, and pinch one to pop it into a swirl of colour and a quiet note.',
+    cardLine: 'Guide a lazy lagoon', movement: ['arms', 'reach'],
+    accent: '#7BE0C3', accent2: '#FFD166', scoreIcon: 'sparkle', scoreLabel: 'bubbles',
+    par: [0, 0, 0], duration: 'open play', category: 'lazy', cameraStyle: 'mirror',
+    openEnded: true, bodyMusic: false,
+  },
+  aquarium: {
+    id: 'aquarium', number: '17', title: 'Living Aquarium', kicker: 'MAKE A CURRENT',
+    blurb: 'Fish, seaweed and slow caustic light. Sweep a hand to make a current, hold still to let the fish gather, and pinch near one to feed it a spark.',
+    cardLine: 'Swim with your hands', movement: ['arms', 'reach'],
+    accent: '#7CC7FF', accent2: '#7BE0C3', scoreIcon: 'leaf', scoreLabel: 'fish',
+    par: [0, 0, 0], duration: 'open play', category: 'lazy', cameraStyle: 'mirror',
+    openEnded: true, bodyMusic: false,
+  },
+  cloudGarden: {
+    id: 'cloudGarden', number: '18', title: 'Cloud Garden', kicker: 'GROW A SKY GARDEN',
+    blurb: 'Gather clouds with small hand movements, open a palm for warm rain, and watch flowers unfold. Two open hands paint a rainbow across the room.',
+    cardLine: 'Grow clouds and rainbows', movement: ['arms', 'reach'],
+    accent: '#FFB3C7', accent2: '#7BE0C3', scoreIcon: 'leaf', scoreLabel: 'blooms',
+    par: [0, 0, 0], duration: 'open play', category: 'lazy', cameraStyle: 'mirror',
+    openEnded: true, bodyMusic: false,
+  },
+  musicDreams: {
+    id: 'musicDreams', number: '19', title: 'Music Dreams', kicker: 'A HARP IN THE AIR',
+    blurb: 'A restful ambient instrument. Raise a hand for high notes, move sideways to change the colour of the harmony, and pinch to play a soft chord.',
+    cardLine: 'Play the quiet air', movement: ['arms', 'reach'],
+    accent: '#FFD166', accent2: '#B79CFF', scoreIcon: 'note', scoreLabel: 'notes',
+    par: [0, 0, 0], duration: 'open play', category: 'lazy', cameraStyle: 'mirror',
+    openEnded: true, bodyMusic: false,
+  },
+  magicMirror: {
+    id: 'magicMirror', number: '20', title: 'Magic Mirror', kicker: 'YOUR OWN LIGHT WORLD',
+    blurb: 'The live image becomes a soft, transforming mirror. Move to leave glassy echoes, and open a palm to travel between dusk, lagoon, sunset and moon.',
+    cardLine: 'Step into the mirror', movement: ['arms', 'reach'],
+    accent: '#B79CFF', accent2: '#FFB3C7', scoreIcon: 'sparkle', scoreLabel: 'reflections',
+    par: [0, 0, 0], duration: 'open play', category: 'lazy', cameraStyle: 'mirror',
+    openEnded: true, bodyMusic: false,
+  },
+  storyWorlds: {
+    id: 'storyWorlds', number: '21', title: 'Story Worlds', kicker: 'A STORY YOU CAN HOLD',
+    blurb: 'A quiet, wordless story about a seed, a garden and a river of stars. Small gestures wake the fireflies; two open palms turn the page.',
+    cardLine: 'Turn the story', movement: ['arms', 'reach'],
+    accent: '#7BE0C3', accent2: '#FFD166', scoreIcon: 'sparkle', scoreLabel: 'moments',
+    par: [0, 0, 0], duration: 'open play', category: 'lazy', cameraStyle: 'mirror',
+    openEnded: true, bodyMusic: false,
+  },
 };
 
 export const GAME_ORDER: GameId[] = [
   'lava', 'monster', 'sky', 'jungle', 'bubbles', 'dance', 'paint', 'ninja',
   'orchestra', 'garden', 'light', 'universe', 'sculpture',
+  'dreamPainter', 'cosmicTouch', 'magicBubbles', 'aquarium',
+  'cloudGarden', 'musicDreams', 'magicMirror', 'storyWorlds',
 ];
 
 export const GAME_CATEGORIES: Record<GameCategory, GameId[]> = {
   play: ['lava', 'monster', 'sky', 'jungle', 'bubbles', 'dance', 'paint', 'ninja'],
   create: ['orchestra', 'garden', 'light'],
   explore: ['universe', 'sculpture'],
+  lazy: ['dreamPainter', 'cosmicTouch', 'magicBubbles', 'aquarium', 'cloudGarden', 'musicDreams', 'magicMirror', 'storyWorlds'],
 };
 
 export const CATEGORY_META: Record<GameCategory, { label: string; hint: string }> = {
-  play: { label: 'Play', hint: '8 worlds' },
+  play: { label: 'Play', hint: '8 active worlds' },
   create: { label: 'Create', hint: '3 open studios' },
   explore: { label: 'Explore', hint: '2 living worlds' },
+  lazy: { label: 'Lazy', hint: '8 sofa worlds' },
 };
 
 export function starsFor(meta: GameMeta, score: number, lengthScale = 1): number {

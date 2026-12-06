@@ -12,6 +12,14 @@ import { drawGardenCard } from '../games/garden';
 import { drawLightCard } from '../games/light';
 import { drawUniverseCard } from '../games/universe';
 import { drawSculptureCard } from '../games/sculpture';
+import { drawDreamPainterCard } from '../games/dream-painter';
+import { drawCosmicTouchCard } from '../games/cosmic-touch';
+import { drawMagicBubblesCard } from '../games/magic-bubbles';
+import { drawAquariumCard } from '../games/aquarium';
+import { drawCloudGardenCard } from '../games/cloud-garden';
+import { drawMusicDreamsCard } from '../games/music-dreams';
+import { drawMagicMirrorCard } from '../games/magic-mirror';
+import { drawStoryWorldsCard } from '../games/story-worlds';
 
 const painters: Record<GameId, (ctx: CanvasRenderingContext2D, w: number, h: number, t: number) => void> = {
   lava: drawLavaCard,
@@ -27,6 +35,14 @@ const painters: Record<GameId, (ctx: CanvasRenderingContext2D, w: number, h: num
   light: drawLightCard,
   universe: drawUniverseCard,
   sculpture: drawSculptureCard,
+  dreamPainter: drawDreamPainterCard,
+  cosmicTouch: drawCosmicTouchCard,
+  magicBubbles: drawMagicBubblesCard,
+  aquarium: drawAquariumCard,
+  cloudGarden: drawCloudGardenCard,
+  musicDreams: drawMusicDreamsCard,
+  magicMirror: drawMagicMirrorCard,
+  storyWorlds: drawStoryWorldsCard,
 };
 
 export function renderCardArt(canvas: HTMLCanvasElement, id: GameId, t = 0) {

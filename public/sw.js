@@ -19,6 +19,7 @@ const CORE = [
   '/docs',
   '/docs.html',
   '/models/pose_landmarker_lite.task',
+  '/models/hand_landmarker.task',
   '/wasm/vision_wasm_internal.js',
   '/wasm/vision_wasm_internal.wasm',
   ...BUILD_ASSETS,

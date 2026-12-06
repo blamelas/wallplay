@@ -9,6 +9,7 @@ WALLPLAY ships with the following third-party components. All are free and open 
 | MediaPipe Tasks Vision | `@mediapipe/tasks-vision` 1.3.0, Google LLC | Apache-2.0 | JS bundle + `/public/wasm/vision_wasm_internal.{js,wasm}` |
 | MediaPipe Pose Landmarker Lite model | `pose_landmarker_lite/float16/1` | Apache-2.0 | `/public/models/pose_landmarker_lite.task` |
 | MediaPipe Pose Landmarker Full model | `pose_landmarker_full/float16/1` | Apache-2.0 | `/public/models/pose_landmarker_full.task` |
+| MediaPipe Hand Landmarker model | `hand_landmarker/float16/1` | Apache-2.0 | `/public/models/hand_landmarker.task` |
 | Baloo 2 | Google Fonts, Ek Type | SIL Open Font License 1.1 | `/public/fonts/baloo2-latin.woff2` |
 | Nunito | Google Fonts, Nunito Project Authors | SIL Open Font License 1.1 | `/public/fonts/nunito-latin.woff2` |
 
@@ -24,6 +25,7 @@ Model source URLs:
 
 - https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task
 - https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task
+- https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
 
 The MediaPipe runtime and models are downloaded once at build time and served from this origin; there are no runtime requests to Google or any CDN.
 
@@ -41,6 +43,8 @@ These are devDependencies and are not part of the deployed runtime bundle.
 ## Test fixture
 
 `tests/fixtures/pose.jpg` is the MediaPipe pose test asset from `https://storage.googleapis.com/mediapipe-assets/pose.jpg`, © Google LLC, distributed with MediaPipe under Apache-2.0. It is used only for automated computer-vision verification, not in the game itself.
+
+The hand-tracking QA feed is built in the test environment from “Right hand palm against wall.jpg” by OpalYosutebito, Wikimedia Commons, dedicated to the public domain (CC0 1.0). It is not shipped with WALLPLAY; it is only used to verify that the real Hand Landmarker detects a hand and classifies a gesture.
 
 ## Original work
 

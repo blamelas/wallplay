@@ -12,6 +12,14 @@ import { GardenGame } from '../games/garden';
 import { LightGame } from '../games/light';
 import { UniverseGame } from '../games/universe';
 import { SculptureGame } from '../games/sculpture';
+import { DreamPainterGame } from '../games/dream-painter';
+import { CosmicTouchGame } from '../games/cosmic-touch';
+import { MagicBubblesGame } from '../games/magic-bubbles';
+import { AquariumGame } from '../games/aquarium';
+import { CloudGardenGame } from '../games/cloud-garden';
+import { MusicDreamsGame } from '../games/music-dreams';
+import { MagicMirrorGame } from '../games/magic-mirror';
+import { StoryWorldsGame } from '../games/story-worlds';
 
 export function createGame(id: GameId): Game {
   switch (id) {
@@ -41,6 +49,22 @@ export function createGame(id: GameId): Game {
       return new UniverseGame();
     case 'sculpture':
       return new SculptureGame();
+    case 'dreamPainter':
+      return new DreamPainterGame();
+    case 'cosmicTouch':
+      return new CosmicTouchGame();
+    case 'magicBubbles':
+      return new MagicBubblesGame();
+    case 'aquarium':
+      return new AquariumGame();
+    case 'cloudGarden':
+      return new CloudGardenGame();
+    case 'musicDreams':
+      return new MusicDreamsGame();
+    case 'magicMirror':
+      return new MagicMirrorGame();
+    case 'storyWorlds':
+      return new StoryWorldsGame();
     default:
       return new LavaGame();
   }

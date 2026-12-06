@@ -95,6 +95,9 @@ export interface BodyState {
   second: { pose: PosePoints; hands: { left: Vec2; right: Vec2 }; feet: { left: Vec2; right: Vec2 }; head: Vec2 } | null;
   /** stable left/right live player slots, usable by multiplayer experiences */
   players: LivePlayer[];
+  /** sofa-friendly posture estimate and hand gestures */
+  posture: PostureState;
+  handState: HandsState;
   /** how long since a body was last seen, seconds */
   timeSinceSeen: number;
   source: 'camera' | 'demo';
@@ -119,7 +122,7 @@ export function emptyBody(source: 'camera' | 'demo' = 'camera'): BodyState {
     reachSide: 0, motion: 0, running: 0, steps: 0, dance: 0,
     head: v(0.5, 0.2), neck: v(0.5, 0.3), hands: { left: v(0.38, 0.52), right: v(0.62, 0.52) },
     feet: { left: v(0.43, 0.9), right: v(0.57, 0.9) }, hips: v(0.5, 0.55), shoulders: v(0.5, 0.32),
-    pose: emptyPose(), second: null, players: [], timeSinceSeen: 99, source,
+    pose: emptyPose(), second: null, players: [], posture: emptyPosture(), handState: emptyHands(), timeSinceSeen: 99, source,
   };
 }
 
@@ -143,3 +146,61 @@ export interface MovementDebug {
   armsUp: number;
   armsWide: number;
 }
+
+export type Posture = 'standing' | 'seated' | 'reclining' | 'unknown';
+
+export interface PostureState {
+  posture: Posture;
+  confidence: number;
+  /** legs are not reliably visible; hands and upper body still are */
+  upperBodyOnly: boolean;
+  /** seconds spent in the current posture */
+  heldFor: number;
+  suggestion: boolean;
+}
+
+export type HandGesture =
+  | 'none' | 'point-up' | 'point-down' | 'point-left' | 'point-right'
+  | 'open-palm' | 'fist' | 'pinch' | 'wave';
+
+export interface TrackedHand {
+  id: number;
+  x: number;
+  y: number;
+  present: boolean;
+  /** -1 = player's left, +1 = player's right, 0 = unassigned */
+  side: -1 | 0 | 1;
+  playerId: number | null;
+  gesture: HandGesture;
+  pinching: boolean;
+  pinchStarted: boolean;
+  pinchReleased: boolean;
+  palm: boolean;
+  palmStarted: boolean;
+  fist: boolean;
+  wave: boolean;
+  confidence: number;
+  size: number;
+  vx: number;
+  vy: number;
+  speed: number;
+  landmarks: Vec2[];
+}
+
+export interface HandsState {
+  present: boolean;
+  count: number;
+  hands: TrackedHand[];
+  updatedAt: number;
+  available: boolean;
+  error: string;
+}
+
+export function emptyHands(): HandsState {
+  return { present: false, count: 0, hands: [], updatedAt: 0, available: false, error: '' };
+}
+
+export function emptyPosture(): PostureState {
+  return { posture: 'unknown', confidence: 0, upperBodyOnly: false, heldFor: 0, suggestion: false };
+}
+

@@ -108,8 +108,17 @@ Large-screen media rules scale cards, type, HUD, sheets and modals at ≥2000 px
 - **Recording**: pause → Record a 20s moment → clip preview → WebM download. The clip includes canvas video and the sound mix; closing without download revokes the local URL.
 - **Open-ended results**: score-free “What a session!” panel with duration, play again and another world.
 - **World length modes**: Quick/Standard/Long rescaled Lava stones, Monster/Sky/Jungle distance, Bubble goal and cap, Dance rounds, Paint duration and Ninja waves (e.g. Lava 8/14/25 stones, Ninja 11/20/36 waves). Endless was exercised through three consecutive runs: no results overlay, score and lap counter carried over, and the world restarted cleanly.
-- **Categories**: PLAY 8, CREATE 3, EXPLORE 2 at 720p, 1080p, 1440p, 4K, 4:3 and ultrawide; large screen rules reviewed.
-- **Offline**: rebuilt service worker precaches hashed JS/CSS + model/wasm; offline still-image camera start and offline navigation verified.
+- **Categories**: PLAY 8, CREATE 3, EXPLORE 2, LAZY 8 at 720p, 1080p, 1440p, 4K, 4:3 and ultrawide; large screen rules reviewed.
+- **Offline**: rebuilt service worker precaches hashed JS/CSS + pose/hand models + wasm; after one online visit, an offline reload opened the app, entered LAZY → Cosmic Touch, started the fake camera, loaded the hand model from cache and entered the game with the live preview. No failed requests.
+- **Production LAZY**: the deployed site showed 4 category tabs, switched to LAZY with 8 cards, allowed a sofa setup without calibration, started Magic Bubbles with only a hand in frame, kept the hand pointer and preview, and opened the Parents' camera-preview controls. No external requests, no failed requests, no page/console errors.
+- **LAZY category and energy modes**: home energy pill cycled Active → Relaxed → Lazy, switched to the matching tab and showed 8 lazy cards. All eight LAZY worlds started in demo, produced pointers and trails, and ran without page/console errors.
+- **Real hand model input**: a CC0 hand photograph (Wikimedia Commons, "Right hand palm against wall") was looped through the fake webcam. MediaPipe Hand Landmarker detected one hand and classified `open-palm` at 0.97–0.99 confidence; the preview drew the 21-point hand skeleton.
+- **Gesture navigation**: with the hand feed, the home screen showed the hand cursor and `PALM` label; holding it over a card dwelled and activated the card. Pinch threshold is shorter than palm, with per-gesture cooldowns.
+- **Hand-only lazy play**: Magic Mirror started with only a hand in frame, stayed in `playing` (the camera-loss pause now requires no body *and* no hands), consumed the hand pointer and kept the live preview showing "1 hand · no body".
+- **Posture**: the full-body pose fixture calibrated and reported standing with 0.98 confidence; a lunge-like fixture was occasionally classified seated during calibration and standing later, which is why a manual parent override exists.
+- **Camera preview**: the real video thumbnail appeared in-game, showed live/people/hand counts and posture status, rendered hand landmarks, stayed above the UI without blocking the setup panel (hidden there), and respected the parent corner/size/hide settings. It uses contain fitting, not stretched video.
+- **Face/body crop**: the Lava cut-out continued to use the live face/body cut-out after adding crop-window smoothing; no artificial face approximation was introduced.
+- **Performance**: with pose + hand models active at 720p in headless Chrome, the cut-out game held ~36 fps (pose CPU, hand GPU when available; hand detection throttled to 85 ms in lazy/home and ≥130 ms elsewhere). This is lower than the pose-only 45–51 fps and is reported honestly.
 - **Production**: CSP, CPU wasm, segmentation masks, camera permission and service worker verified after deployment; no external runtime requests or console errors.
 
 ## Deliberate limitations after the audit
@@ -118,3 +127,6 @@ Large-screen media rules scale cards, type, HUD, sheets and modals at ≥2000 px
 - Segmentation masks are read on CPU; GPU readback was found unreliable in this environment, so CPU is the default and GPU is a fallback. The precise cut-out is used only when the mask passes a coverage sanity check.
 - Recording was tested headless; room-speaker audio quality was not auditioned.
 - Physical projector overscan, lighting and acoustics still need a real room check.
+- Physical sofa/sitting and reclining were not filmed; posture geometry was exercised with the pose fixture and the manual override was verified. The two-hand, pinch, fist and wave classifiers were built with debouncing but only open-palm was verified against a real hand photograph.
+- Hand Landmarker adds ~7.5 MB to the first load and measurable CPU/GPU work; it is cached for offline use and throttled, but low-end devices may see a lower frame rate.
+- The preview defaults to the bottom-right. On very small screens it may sit near footer copy; parents can move or hide it.

@@ -46,6 +46,7 @@ export class CameraVisuals {
   private preciseMaskCanvases: HTMLCanvasElement[] = [];
   private preciseMaskCtx: CanvasRenderingContext2D[] = [];
   private masks: MPMask[] = [];
+  private cutBounds = Array.from({ length: 2 }, () => ({ minX: 0, maxX: 1, minY: 0, maxY: 1, init: false }));
 
   constructor(camera: Camera | null, source: 'camera' | 'demo', settings: Settings) {
     this.camera = camera;
@@ -174,6 +175,19 @@ export class CameraVisuals {
       minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
       minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
     }
+    // Smooth the crop window so faces and bodies do not jump in scale when a
+    // wrist or ankle landmark flickers. The crop itself stays 1:1, never stretched.
+    const sb = this.cutBounds[slot % 2];
+    if (!sb.init) {
+      sb.minX = minX; sb.maxX = maxX; sb.minY = minY; sb.maxY = maxY; sb.init = true;
+    } else {
+      const k = 0.34;
+      sb.minX += (minX - sb.minX) * k;
+      sb.maxX += (maxX - sb.maxX) * k;
+      sb.minY += (minY - sb.minY) * k;
+      sb.maxY += (maxY - sb.maxY) * k;
+    }
+    minX = sb.minX; maxX = sb.maxX; minY = sb.minY; maxY = sb.maxY;
     let w = Math.max(0.2, (maxX - minX) * 1.28);
     let h = Math.max(0.3, (maxY - minY) * 1.15);
     const aspect = CW / CH;

@@ -4,6 +4,10 @@ export type Quality = 'auto' | 'high' | 'balanced' | 'lite';
 export type VisionModel = 'lite' | 'full';
 /** quick = short competitive run, long = default family session, endless = loops until you stop */
 export type PlayLength = 'quick' | 'normal' | 'long' | 'endless';
+/** active = full body, relaxed = gentle standing/sitting, lazy = sofa-friendly */
+export type EnergyMode = 'active' | 'relaxed' | 'lazy';
+export type PostureMode = 'auto' | 'standing' | 'seated' | 'reclining';
+export type PreviewCorner = 'tr' | 'tl' | 'br' | 'bl';
 
 export interface Settings {
   version: 2;
@@ -24,6 +28,14 @@ export interface Settings {
   allowArtworkDownload: boolean;
   showCalibration: boolean;
   liveCamera: boolean;
+  /** persistent corner camera preview */
+  showPreview: boolean;
+  previewCorner: PreviewCorner;
+  previewSize: number;
+  /** active / relaxed / lazy experience intensity */
+  energyMode: EnergyMode;
+  /** manual posture override when automatic detection is uncertain */
+  postureMode: PostureMode;
 }
 
 export interface GameBest {
@@ -59,6 +71,11 @@ export const DEFAULT_SETTINGS: Settings = {
   allowArtworkDownload: false,
   showCalibration: true,
   liveCamera: true,
+  showPreview: true,
+  previewCorner: 'br',
+  previewSize: 0.2,
+  energyMode: 'active',
+  postureMode: 'auto',
 };
 
 export const DEFAULT_PROGRESS: Progress = {
@@ -98,6 +115,11 @@ export function loadSettings(): Settings {
   if (!['lite', 'full'].includes(s.visionModel)) s.visionModel = 'lite';
   if (![0, 10, 15, 20, 30].includes(s.sessionMinutes)) s.sessionMinutes = 20;
   if (!['once', 'always', 'never'].includes(s.safetyReminder)) s.safetyReminder = 'once';
+  if (!['active', 'relaxed', 'lazy'].includes(s.energyMode)) s.energyMode = 'active';
+  if (!['auto', 'standing', 'seated', 'reclining'].includes(s.postureMode)) s.postureMode = 'auto';
+  if (!['tr', 'tl', 'br', 'bl'].includes(s.previewCorner)) s.previewCorner = 'br';
+  s.previewSize = Math.min(0.3, Math.max(0.11, Number(s.previewSize) || 0.2));
+  if (typeof s.showPreview !== 'boolean') s.showPreview = true;
   return s;
 }
 

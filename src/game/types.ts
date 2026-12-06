@@ -3,13 +3,15 @@ import type { Settings } from '../core/storage';
 import type { PlayLength } from '../core/storage';
 import type { Fx } from '../render/fx';
 import type { MoveIcon, IconName } from '../art/icons';
-import type { BodyState } from '../vision/types';
+import type { BodyState, HandsState, PostureState } from '../vision/types';
 import type { CameraVisuals } from '../vision/visuals';
 
 export type GameId =
   | 'lava' | 'monster' | 'sky' | 'jungle' | 'bubbles' | 'dance' | 'paint' | 'ninja'
-  | 'orchestra' | 'garden' | 'light' | 'universe' | 'sculpture';
-export type GameCategory = 'play' | 'create' | 'explore';
+  | 'orchestra' | 'garden' | 'light' | 'universe' | 'sculpture'
+  | 'dreamPainter' | 'cosmicTouch' | 'magicBubbles' | 'aquarium'
+  | 'cloudGarden' | 'musicDreams' | 'magicMirror' | 'storyWorlds';
+export type GameCategory = 'play' | 'create' | 'explore' | 'lazy';
 
 export interface GameMeta {
   id: GameId;
@@ -26,7 +28,7 @@ export interface GameMeta {
   par: [number, number, number];
   /** subtle movement-to-music accents for PLAY worlds */
   bodyMusic?: boolean;
-  category?: 'play' | 'create' | 'explore';
+  category?: 'play' | 'create' | 'explore' | 'lazy';
   cameraStyle?: 'cutout' | 'mirror' | 'world';
   openEnded?: boolean;
   duration: string;
@@ -66,6 +68,8 @@ export interface GameHost {
   readonly fx: Fx;
   readonly camera: CameraVisuals;
   readonly body: BodyState;
+  readonly hands: HandsState;
+  readonly posture: PostureState;
   readonly source: 'camera' | 'demo';
   readonly score: number;
   readonly combo: number;

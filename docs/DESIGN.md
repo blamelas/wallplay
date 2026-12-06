@@ -144,13 +144,16 @@ See `docs/TESTING.md` for what was actually verified.
 
 # Expansion — physical, musical, visual playground
 
-## 10. Three kinds of experience
+## 10. Four kinds of experience
 
-The home has three large tabs, not a single undifferentiated grid:
+The home has four large tabs, plus an energy mode pill:
 
 - **PLAY** — the eight movement games, objective-driven and scored.
-- **CREATE** — Body Orchestra, Music Garden and Light Studio. No score, no fail, no timer; the session can end positively after a few minutes or a grown-up can leave through pause.
+- **CREATE** — Body Orchestra, Music Garden and Light Studio. No score, no fail, no timer.
 - **EXPLORE** — Generative Universe and Living Sculpture. Shared environments that respond and evolve rather than test.
+- **LAZY** — eight sofa-friendly hand/upper-body worlds. No standing, jumping or lateral movement required.
+
+The energy pill cycles **ACTIVE / RELAXED / LAZY**. Choosing a mode also opens the matching tab (PLAY, CREATE or LAZY) without forcing a change during a running game. The Parents' corner exposes the same setting.
 
 The card language changes: OPEN PLAY replaces star ratings for the open experiences, and the PLAY tab keeps local stars.
 
@@ -205,7 +208,24 @@ A parent can pause and choose **Record a 20s moment**. The recorder captures the
 - Five new song beds for the studios and explore worlds.
 - Recording master stream via `MediaStreamAudioDestinationNode`.
 
-## 16. UX additions
+## 16. Lazy mode, posture and hands
+
+- `PostureTracker` combines hip/knee/ankle geometry, body-height ratios and landmark visibility. A posture must persist before it is committed; low leg visibility is reported as upper-body-only rather than guessed. Parents can override Auto with Standing, Sitting or Reclining.
+- Seated/reclining postures suppress jump/run triggers caused by hip shifts, while arms and hands keep working. The mode never changes by itself; after six seconds of a seated/reclining posture a single gentle suggestion toast appears.
+- `HandTracker` runs MediaPipe Hand Landmarker (GPU preferred, CPU fallback) over the same video element as pose. Up to four hands are matched to stable hand IDs, then associated with player slots by wrist proximity.
+- Gesture state is debounced: point directions, open palm, fist, pinch start/hold/release and wave. Pinch/palm/wave have cooldowns so pointing does not machine-gun selections.
+- `LazyExperience` is a shared base for the eight LAZY worlds: live mirror backdrop, soft hand trails, gesture pointers, continuous ambient song bed, gentle movement notes and no score/fail.
+- The LAZY song beds (`lazyDream`, `lazyCosmic`, `lazyAquarium`, `lazyCloud`, 52–68 BPM) are separate from the physical songs and keep composing when the room is still.
+
+## 17. Camera transparency and face/body crop
+
+- A separate `#wall-preview` canvas in every game shows the real video from the one shared `Camera` element. It uses `contain` fitting so the original proportions are never stretched or over-cropped.
+- The preview reports camera-live, people, hands (or pose wrists if the hand model is unavailable), posture and tracking state. It never shows a frozen frame: losing the stream switches it to an explicit "camera off" explanation.
+- Parents can hide, resize (11–30% of the short viewport edge) and move it between four corners. It is hidden while the Parents' sheet is open and on the setup screen, where the large camera check already shows the stream.
+- The immersive mains are unchanged: cut-out games keep their live face/body cut-outs, and mirror games keep the full-frame live image.
+- `CameraVisuals` now smooths the per-player crop window (34% convergence per frame) before painting the cut-out. The crop remains 1:1, so faces are neither stretched nor reconstructed; a flickering wrist no longer makes the face jump in scale.
+
+## 18. UX additions
 
 - Category tabs with large icons and open-play language.
 - Pause now offers recording and remains immediately reachable during the countdown.

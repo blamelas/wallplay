@@ -9,13 +9,15 @@ WALLPLAY turns a webcam and a projected wall into a physical, musical and visual
 - **Original art and audio** generated procedurally with Canvas 2D and Web Audio. No stock art, emoji graphics or sample packs.
 - **Offline-first PWA** — the app, fonts, models, wasm, hashed bundles and pages cache after one successful visit.
 - **Projection-first** — a 900-unit logical stage scales from 720p to 4K and unusual aspect ratios.
-- **Three kinds of experience** — PLAY (8 games), CREATE (3 open studios) and EXPLORE (2 generative worlds).
+- **Four kinds of experience** — PLAY (8 games), CREATE (3 open studios), EXPLORE (2 generative worlds) and LAZY (8 sofa-friendly hand worlds).
+- **ACTIVE / RELAXED / LAZY energy modes** — automatic posture suggestions for standing, sitting and reclining, with a parent override. Physical games stay physical; lazy worlds never require standing.
 - **The live camera is part of the world** — precise player cut-outs and full-screen mirror playgrounds, with a parent switch to hide them.
+- **A persistent camera preview** — a real live thumbnail with camera status, people/hand counts and hand landmarks, repositionable and resizable for grown-ups. Hand Landmarker gestures can also drive a soft cursor, pinch, palm and pause/back, never mandatory.
 - **Movement becomes music** — quantised, scale-safe notes, chords and percussion driven by the body, in the studios and as a subtle layer in every PLAY world.
 - **Local two-player collaboration** — stable player slots, duet roles, joint visual compositions, no accounts or servers.
 - **A local recording studio** — a grown-up can capture a 20-second audiovisual moment, preview it and download it; nothing is uploaded or stored automatically.
 - **Long-play friendly** — Quick (~1 min challenge), Standard, Long (~4 min, default) or Endless rounds that keep the score and restart the world until you stop.
-- **8 complete games**, shared movement detector, game engine, particles, audio and HUD.
+- **8 complete games** plus 8 sofa-friendly LAZY worlds, shared movement detector, game engine, particles, audio and HUD.
 
 ![WALLPLAY home](docs/screenshots/home.png)
 
@@ -47,6 +49,19 @@ WALLPLAY turns a webcam and a projected wall into a physical, musical and visual
 </tr>
 </table>
 
+**LAZY**
+
+<table>
+<tr>
+<td><img src="docs/screenshots/lazy-home.png" alt="Lazy worlds" /></td>
+<td><img src="docs/screenshots/lazy-dream-painter.png" alt="Dream Painter" /></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/lazy-aquarium.png" alt="Living Aquarium" /></td>
+<td><img src="docs/screenshots/lazy-music-dreams.png" alt="Music Dreams" /></td>
+</tr>
+</table>
+
 _More stills: [PLAY home](docs/screenshots/home.png), [EXPLORE home](docs/screenshots/home-explore.png), [sky](docs/screenshots/sky.png), [Magic Paint](docs/screenshots/paint.png), [results](docs/screenshots/results.png), [Parents' corner](docs/screenshots/parents.png)._
 
 ## Play
@@ -75,6 +90,7 @@ A recent Chrome, Edge, Firefox or Safari with WebGL/WebAssembly, a webcam and a 
 | **PLAY** | movement challenges with a beginning, objective and celebration | Lava Leaper, Grumble Chase, Sky Hero, Jungle Trek, Bubble Storm, Dance Lab, Magic Paint, Ninja Night |
 | **CREATE** | open instruments and studios; no score, no fail | Body Orchestra, Music Garden, Light Studio |
 | **EXPLORE** | immersive generative environments with no objective | Generative Universe, Living Sculpture |
+| **LAZY** | sofa-friendly hand and upper-body play; no standing, jumping or big movement needed | Dream Painter, Cosmic Touch, Magic Bubbles, Living Aquarium, Cloud Garden, Music Dreams, Magic Mirror, Story Worlds |
 
 ## PLAY games
 
@@ -104,6 +120,23 @@ Each game has its own illustrated environment, palette, music, ambience, sound p
 - **Generative Universe** — movement grows stars, jumps make supernovas, arms leave constellation trails; two bodies share one sky.
 - **Living Sculpture** — a soft symmetrical creature grows above the players; open arms bloom its petals, leans bend it, jumps send a pulse through it, and two players become a duet.
 
+## LAZY worlds
+
+A complete, quiet category for a body that is sitting or reclining. It uses the same camera, player slots, audio engine and renderer — not a separate app.
+
+| World | Gentle interaction |
+|---|---|
+| **Dream Painter** | A fingertip leaves ribbons of light; a pinch grows a flower. |
+| **Cosmic Touch** | Point near stars to wake them, pinch a planet, open a palm for a galaxy ripple. |
+| **Magic Bubbles** | Slow hands guide drifting bubbles; pinch one to pop or transform it. |
+| **Living Aquarium** | Hands make currents, still hands gather fish, a pinch feeds a spark. |
+| **Cloud Garden** | Gather clouds, open palms for rain and flowers, two open hands for a rainbow. |
+| **Music Dreams** | Height picks pitch, sideways movement changes the harmonic colour, pinch plays a chord. |
+| **Magic Mirror** | The live image becomes glassy echoes and four colour worlds; a palm changes world. |
+| **Story Worlds** | A quiet four-chapter story; small gestures wake fireflies, two palms turn the page. |
+
+**Energy modes:** ACTIVE, RELAXED and LAZY. Automatic posture detection suggests LAZY after a person has been seated or reclining for a while, but never changes the mode or interrupts a game on its own. Parents can override the posture in the Parents' corner. Sitting also suppresses accidental jump/run triggers from hip shifts while leaving arms and hands fully usable.
+
 ## Live camera modes
 
 Every experience chooses the presentation that suits it:
@@ -112,7 +145,23 @@ Every experience chooses the presentation that suits it:
 - **Live player playground (MODE B)** — the full mirrored camera becomes the stage, with game graphics and light layers over it. Used in Bubble Storm, Magic Paint, the CREATE studios and EXPLORE worlds.
 - **Illustrated world** — when the camera is hidden or absent, a drawn character takes over. A parent can switch **Live player** off in the Parents' corner at any time.
 
-The live compositor is shared by all experiences (`src/vision/visuals.ts`), so camera capture, mirroring, cover-fitting, precise masks and glowing tracked outlines behave consistently.
+The live compositor is shared by all experiences (`src/vision/visuals.ts`), so camera capture, mirroring, cover-fitting, precise masks and glowing tracked outlines behave consistently. The face and body crop is smoothed and never stretched; each player keeps their own stable slot.
+
+A **persistent live camera thumbnail** sits in the corner of every experience. It is the real video (letterboxed to preserve proportions), with a camera-active dot, detected people and hands, posture/tracking status and optional hand landmarks. Parents can hide it, move it between corners and resize it. It is not a second camera stream.
+
+## Hand gestures
+
+One local MediaPipe Hand Landmarker instance reads up to four hands from the same video element. Gestures are debounced and stateful:
+
+- index point up/down/left/right → move a soft cursor
+- open palm → confirm after a short dwell (or grow/rainbow in lazy worlds)
+- closed fist → hold to pause
+- pinch → select, grab, feed, ignite or play a chord
+- release pinch → drop/release
+- hand wave → back/cancel
+- two open palms → special collaborative gesture
+
+Gestures are optional; keyboard, mouse and the body cursor still work. When hand tracking is unavailable the experiences fall back to pose wrists and larger body movement.
 
 ## Movement becomes music
 
@@ -145,9 +194,11 @@ Even the PLAY worlds receive a quiet body-music layer: jumps, crouches, arm-open
 
 - `src/vision/camera.ts` — local `getUserMedia`, lighting sampling, mirrored preview, skeleton overlay, disconnect handling.
 - `src/vision/pose.ts` — MediaPipe Pose Landmarker in `VIDEO` mode, two poses, CPU inference with masks (GPU fallback). Strictly monotonic timestamps.
+- `src/vision/hands.ts` — MediaPipe Hand Landmarker (Apache-2.0), four hands, gesture state machines (point, palm, fist, pinch, wave), debounced player association. Same video element as pose; no second camera stream.
+- `src/vision/posture.ts` — standing / seated / reclining estimate with confidence, hysteresis, upper-body-only fallback and a parent override.
 - `src/vision/movement.ts` — calibration + temporal smoothing + jump/land, crouch, lean, arms-up/wide, reach, running cadence, motion energy.
 - `src/vision/multiplayer.ts` — stable two-player slots, identity matching, per-player movement summaries.
-- `src/vision/visuals.ts` — the shared live compositor: mirror, graded video, segmentation cut-outs, joint-silhouette fallback, glowing body outlines.
+- `src/vision/visuals.ts` — the shared live compositor: mirror, graded video, segmentation cut-outs, joint-silhouette fallback, glowing body outlines and a smoothed, unstretched face/body crop.
 - `src/vision/sim.ts` — explicitly labelled keyboard/mouse demo source. Never presented as tracking.
 
 Movement is measured relative to a two-second standing calibration, with forgiving thresholds and hysteresis. Duplicate camera frames are ignored; when tracking is lost the session pauses and auto-resumes when the child returns.
@@ -201,14 +252,15 @@ Bundled locally in `public/models` and `public/wasm`:
 - `pose_landmarker_lite.task` (default; faster)
 - `pose_landmarker_full.task` (sharper; parent setting)
 - MediaPipe wasm loader + binary (Apache-2.0)
+- MediaPipe Pose Landmarker + Hand Landmarker models (Apache-2.0)
 
 Pose runs on CPU/WASM so segmentation masks are read back reliably; GPU is a fallback. After the first visit the build injects the hashed JS/CSS into the service-worker precache and the model/wasm are cached, so camera play works offline.
 
 ### Tests
 
-- Unit tests: movement calibration, jump/crouch/arms/lean/reach/running, stable two-player identity through a crossing, math, scoring, RNG.
-- Browser smoke: startup, categories, all 13 cards, safety, camera setup, calibration, demo flow, all PLAY games to completion, open-ended CREATE/EXPLORE sessions, results, save artwork, pause, parent sheet, live-camera toggle, break, fullscreen, camera denial, tracking loss/recovery, mid-game demo fallback, local recording/preview/download, offline reload, resolutions 720p→4K.
-- Vision: the MediaPipe pose test image (`tests/fixtures/pose.jpg`, Apache-2.0) is sent through the real model in the browser; both Lite and Full models return 33 landmarks, segmentation masks and movement mapping. A composite two-person feed verifies two stable player slots.
+- Unit tests (17): movement calibration, jump/crouch/arms/lean/reach/running, stable two-player identity through a crossing, posture standing/seated/upper-body/override, hand fallback, math, scoring, RNG.
+- Browser smoke: startup, four categories, all 21 cards, safety, camera setup, calibration, demo flow, all PLAY games to completion, open-ended CREATE/EXPLORE sessions, all 8 LAZY worlds, results, save artwork, pause, parent sheet, live-camera toggle, camera preview controls, break, fullscreen, camera denial, tracking loss/recovery, mid-game demo fallback, local recording/preview/download, offline reload, resolutions 720p→4K.
+- Vision: the MediaPipe pose test image (`tests/fixtures/pose.jpg`, Apache-2.0) is sent through the real model; both Lite and Full models return 33 landmarks, segmentation masks and movement mapping. A CC0 hand photograph is looped through the fake webcam to verify the real Hand Landmarker detects a hand and classifies an open palm. A composite two-person feed verifies two stable player slots.
 - Camera video is simulated with a fake webcam Y4M built from that test image for the tracking-loss, precise-cut-out, two-player and calibration runs. Physical webcam/projector hardware was not available in the build environment; that limitation is stated in the final report.
 
 See [`docs/DESIGN.md`](docs/DESIGN.md), [`docs/TESTING.md`](docs/TESTING.md) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
@@ -247,7 +299,7 @@ See [`docs/DESIGN.md`](docs/DESIGN.md), [`docs/TESTING.md`](docs/TESTING.md) and
 
 ## FOSS
 
-Runtime: original WALLPLAY code (MIT), MediaPipe Tasks Vision and pose models (Apache-2.0), Baloo 2 and Nunito (SIL OFL 1.1). Tooling only: Vite, TypeScript, Vitest, Playwright. No paid services, no telemetry, no CDN at runtime, no API keys. Full audit in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and [`public/licenses.html`](public/licenses.html).
+Runtime: original WALLPLAY code (MIT), MediaPipe Tasks Vision, pose and hand models (Apache-2.0), Baloo 2 and Nunito (SIL OFL 1.1). Tooling only: Vite, TypeScript, Vitest, Playwright. No paid services, no telemetry, no CDN at runtime, no API keys. Full audit in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and [`public/licenses.html`](public/licenses.html).
 
 ## Known limitations
 

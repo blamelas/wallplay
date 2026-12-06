@@ -1,6 +1,7 @@
 import { clamp, damp, dist, lerp } from '../core/util';
 import type { BodyState, Calibration, Landmark, Landmarks, MovementDebug, PosePoints, Vec2 } from './types';
 import { emptyBody, emptyPose } from './types';
+import { PostureTracker, type PostureOverride } from './posture';
 
 // MediaPipe pose landmark indices
 const NOSE = 0;
@@ -68,6 +69,8 @@ export class MovementEngine {
   private lastArmsWide = 0;
   private primaryTrackX = 0.5;
   debug: MovementDebug = { lift: 0, feetLift: 0, torsoRatio: 1, jumpScore: 0, cadence: 0, armsUp: 0, armsWide: 0 };
+  private postureTracker = new PostureTracker();
+  postureOverride: PostureOverride = 'auto';
 
   constructor(calibration?: Calibration | null) {
     if (calibration) this.calibration = calibration;
@@ -81,6 +84,7 @@ export class MovementEngine {
     this.leanSmooth = 0;
     this.airTime = 0;
     this.smooth.init = false;
+    this.postureTracker.reset();
   }
 
   airTime = 0;
@@ -195,6 +199,7 @@ export class MovementEngine {
     if (!landmarks || landmarks.length < 29) {
       // decay gracefully instead of snapping
       b.present = false;
+      b.posture = this.postureTracker.update(null, b.pose, this.calibration, d, this.postureOverride, false);
       b.confidence = damp(b.confidence, 0, 4, d);
       b.motion = damp(b.motion, 0, 5, d);
       b.running = damp(b.running, 0, 3, d);
@@ -221,6 +226,7 @@ export class MovementEngine {
 
     b.confidence = damp(b.confidence, primary.valid, 6, d);
     b.present = primary.valid > 0.32 && bodyH > 0.16;
+    b.posture = this.postureTracker.update(landmarks, pose, this.calibration, d, this.postureOverride, b.present);
     if (b.present) {
       b.timeSinceSeen = 0;
       this.lastSeenAt = this.now;
@@ -304,11 +310,14 @@ export class MovementEngine {
     const bothFeetUp = feetLift > 0.018;
 
     this.jumpCooldown = Math.max(0, this.jumpCooldown - d);
+    const sofaPosture = b.posture.posture !== 'standing' && b.posture.confidence > 0.7;
     if (!this.jumpActive && b.present && this.jumpCooldown <= 0) {
       const launched =
         (lift > 0.045 || bothFeetUp || hipVel > 0.55) &&
         jumpScore > 0.06 &&
-        crouchScore < 0.55;
+        crouchScore < 0.55 &&
+        // Sitting/reclining shifts can move the hips without leaving the seat.
+        (!sofaPosture || bothFeetUp || lift > 0.1);
       if (launched) {
         this.jumpActive = true;
         this.airTime = 0;
@@ -409,7 +418,7 @@ export class MovementEngine {
     if (phase !== 0) this.lastStepPhase = phase;
     this.stepTimes = this.stepTimes.filter((t) => this.now - t < 1.35);
     const cadence = this.stepTimes.length / 1.35;
-    const runEnergy = clamp((cadence - 0.8) / 3.2, 0, 1);
+    const runEnergy = sofaPosture ? 0 : clamp((cadence - 0.8) / 3.2, 0, 1);
     b.running = damp(b.running, Math.max(runEnergy, this.motionSmooth * 0.4), 5, d);
     b.steps = this.stepTimes.length;
     b.airTime = this.airTime;

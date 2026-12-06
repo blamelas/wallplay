@@ -1,0 +1,31 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const errs = []; page.on('pageerror', e => errs.push(e.message));
+await page.goto('http://127.0.0.1:5199/', { waitUntil: 'networkidle' });
+await page.click('[data-action="enter"]'); await page.waitForTimeout(600);
+await page.click('.energy-pill'); await page.waitForTimeout(300);
+await page.click('.energy-pill'); await page.waitForTimeout(3500);
+await page.evaluate(() => document.getElementById('toast')?.classList.remove('show'));
+await page.screenshot({ path: 'docs/screenshots/lazy-home.png' });
+async function start(id) {
+  await page.evaluate((g) => window.__wallplay.startDemo(g), id);
+  await page.waitForTimeout(250);
+  await page.evaluate(() => window.__wallplay.skipIntro());
+  await page.waitForTimeout(900);
+  await page.mouse.move(300, 300); await page.mouse.move(900, 340, { steps: 18 });
+  await page.waitForTimeout(900);
+}
+await start('dreamPainter');
+await page.evaluate(() => document.getElementById('toast')?.classList.remove('show'));
+await page.screenshot({ path: 'docs/screenshots/lazy-dream-painter.png' });
+await page.evaluate(() => window.__wallplay.home()); await page.waitForTimeout(300);
+await start('aquarium');
+await page.evaluate(() => document.getElementById('toast')?.classList.remove('show'));
+await page.screenshot({ path: 'docs/screenshots/lazy-aquarium.png' });
+await page.evaluate(() => window.__wallplay.home()); await page.waitForTimeout(300);
+await start('musicDreams');
+await page.evaluate(() => document.getElementById('toast')?.classList.remove('show'));
+await page.screenshot({ path: 'docs/screenshots/lazy-music-dreams.png' });
+console.log('errors', errs.slice(0, 4));
+await browser.close();

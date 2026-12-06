@@ -1,0 +1,24 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const errs = []; page.on('pageerror', e => errs.push('PAGE ' + e.message)); page.on('console', m => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
+await page.goto('http://127.0.0.1:5199/', { waitUntil: 'networkidle' });
+await page.click('[data-action="enter"]'); await page.waitForTimeout(800);
+console.log('tabs', await page.locator('.cat-tab').count(), 'cards', await page.locator('.card').count());
+console.log('energy', (await page.locator('.energy-pill').innerText()).replace(/\n/g, ' | '), 'length', (await page.locator('.length-pill').innerText()).replace(/\n/g, ' | '));
+await page.screenshot({ path: '/tmp/lazy-home-active.png' });
+await page.click('.energy-pill'); await page.waitForTimeout(500);
+console.log('after 1', await page.evaluate(() => window.__wallplay.state().settings.energyMode), 'category', await page.locator('.cat-tab.on').getAttribute('data-category'), 'cards', await page.locator('.card').count());
+await page.click('.energy-pill'); await page.waitForTimeout(500);
+console.log('after 2', await page.evaluate(() => window.__wallplay.state().settings.energyMode), 'category', await page.locator('.cat-tab.on').getAttribute('data-category'), 'cards', await page.locator('.card').count());
+console.log('lazy cards', await page.locator('.card').evaluateAll(els => els.map(e => e.dataset.game)));
+await page.screenshot({ path: '/tmp/lazy-home-lazy.png' });
+// start a lazy experience in demo
+await page.evaluate(() => window.__wallplay.startDemo('dreamPainter')); await page.waitForTimeout(300);
+await page.evaluate(() => window.__wallplay.skipIntro()); await page.waitForTimeout(1200);
+await page.mouse.move(300, 300); await page.mouse.move(900, 320, { steps: 20 });
+await page.waitForTimeout(1200);
+console.log('dream debug', await page.evaluate(() => window.__wallplay.state().game?.debug));
+await page.screenshot({ path: '/tmp/lazy-dream.png' });
+console.log('errors', errs.slice(0, 6));
+await browser.close();

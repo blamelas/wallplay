@@ -1,0 +1,14 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
+const page = await browser.newPage({ viewport: { width: 3840, height: 2160 } });
+const errs = []; page.on('pageerror', e => errs.push(e.message));
+await page.goto('http://127.0.0.1:5199/', { waitUntil: 'networkidle' });
+await page.click('[data-action="enter"]'); await page.waitForTimeout(500);
+await page.click('.energy-pill'); await page.waitForTimeout(200);
+await page.click('.energy-pill'); await page.waitForTimeout(500);
+console.log('tabs', await page.locator('.cat-tab').count(), 'cards', await page.locator('.card').count());
+const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth || document.documentElement.scrollHeight > window.innerHeight);
+console.log('overflow', overflow);
+await page.screenshot({ path: '/tmp/lazy-4k.png' });
+console.log('errors', errs.slice(0,4));
+await browser.close();

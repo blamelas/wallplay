@@ -1,3 +1,5 @@
+import type { TrackedHand } from './types';
+
 export type CameraErrorCode =
   | 'denied'
   | 'missing'
@@ -191,7 +193,7 @@ export class Camera {
   }
 
   /** draw a mirrored preview + tracking skeleton into a canvas */
-  drawPreview(canvas: HTMLCanvasElement, joints?: Array<{ x: number; y: number }>) {
+  drawPreview(canvas: HTMLCanvasElement, joints?: Array<{ x: number; y: number }>, hands?: TrackedHand[], fit: 'cover' | 'contain' = 'cover') {
     if (!this.active) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -200,13 +202,14 @@ export class Camera {
     if (!cw || !ch) return;
     const vw = this.video.videoWidth || 4;
     const vh = this.video.videoHeight || 3;
-    // cover-fit
-    const s = Math.max(cw / vw, ch / vh);
+    const s = fit === 'contain' ? Math.min(cw / vw, ch / vh) : Math.max(cw / vw, ch / vh);
     const dw = vw * s;
     const dh = vh * s;
     const dx = (cw - dw) / 2;
     const dy = (ch - dh) / 2;
     ctx.save();
+    ctx.fillStyle = '#140d24';
+    ctx.fillRect(0, 0, cw, ch);
     ctx.translate(cw, 0);
     ctx.scale(-1, 1);
     ctx.drawImage(this.video, dx, dy, dw, dh);
@@ -219,6 +222,63 @@ export class Camera {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, cw, ch);
     if (joints && joints.length) this.drawSkeleton(ctx, joints, cw, ch, dx, dy, dw, dh);
+    if (hands && hands.length) this.drawHands(ctx, hands, cw, ch, dx, dy, dw, dh);
+  }
+
+  private drawHands(
+    ctx: CanvasRenderingContext2D,
+    hands: TrackedHand[],
+    cw: number,
+    ch: number,
+    dx: number,
+    dy: number,
+    dw: number,
+    dh: number,
+  ) {
+    const chains = [
+      [0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [0, 9, 10, 11, 12],
+      [0, 13, 14, 15, 16], [0, 17, 18, 19, 20], [5, 9, 13, 17],
+    ];
+    for (const h of hands) {
+      if (!h.present || !h.landmarks?.length) continue;
+      const color = h.playerId === 1 ? '#FFD166' : h.playerId === 0 ? '#7BE0C3' : '#B79CFF';
+      const px = (p: { x: number; y: number }) => ({ x: dx + p.x * dw, y: dy + p.y * dh });
+      ctx.save();
+      ctx.lineWidth = Math.max(2, cw / 300);
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 8;
+      for (const chain of chains) {
+        ctx.beginPath();
+        chain.forEach((idx, i) => {
+          const q = h.landmarks[idx];
+          if (!q) return;
+          const p = px(q);
+          if (i === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        });
+        ctx.stroke();
+      }
+      for (const idx of [0, 4, 8, 12, 16, 20]) {
+        const q = h.landmarks[idx];
+        if (!q) continue;
+        const p = px(q);
+        ctx.beginPath();
+        ctx.fillStyle = idx === 8 ? '#FFF4DD' : color;
+        ctx.arc(p.x, p.y, Math.max(2.5, cw / 260), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (h.pinching) {
+        const p = px(h.landmarks[8]);
+        ctx.beginPath();
+        ctx.strokeStyle = '#FFF4DD';
+        ctx.lineWidth = 2;
+        ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   private drawSkeleton(

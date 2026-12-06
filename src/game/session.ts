@@ -112,6 +112,12 @@ export class GameSession implements GameHost {
   get body(): BodyState {
     return this.bodyState;
   }
+  get hands() {
+    return this.bodyState.handState;
+  }
+  get posture() {
+    return this.bodyState.posture;
+  }
   get score() {
     return this.scoreVal;
   }
@@ -262,7 +268,7 @@ export class GameSession implements GameHost {
       return;
     }
     if (this.phase === 'lost') {
-      if (body.present || this.source === 'demo') {
+      if (body.present || body.handState.count > 0 || this.source === 'demo') {
         this.phase = 'playing';
         this.callbacks.onPause(false, 'lost');
       }
@@ -280,8 +286,8 @@ export class GameSession implements GameHost {
       this.pushHud();
       return;
     }
-    // camera loss auto-pause (never in demo)
-    if (this.source === 'camera' && !body.present && body.timeSinceSeen > 1.2) {
+    // camera loss auto-pause (never in demo; hands alone are enough in lazy play)
+    if (this.source === 'camera' && !body.present && body.handState.count === 0 && body.timeSinceSeen > 1.2) {
       this.pause('lost');
       this.pushHud();
       return;
