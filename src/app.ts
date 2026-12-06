@@ -13,7 +13,7 @@ import {
   DEFAULT_SETTINGS, DEFAULT_PROGRESS, type Settings, type Progress,
 } from './core/storage';
 import { GameSession } from './game/session';
-import { GAME_META, GAME_ORDER } from './game/meta';
+import { GAME_META, GAME_ORDER, playLengthInfo } from './game/meta';
 import type { GameCategory, GameId, GameResult, HudModel } from './game/types';
 import { AttractScene } from './ui/attract';
 import { renderCardArt } from './art/cards';
@@ -652,7 +652,7 @@ export class App {
       }
     }
     const title = openEnded ? 'WHAT A SESSION!' : result.stars >= 3 ? 'MAGNIFICENT!' : result.stars === 2 ? 'BRILLIANT!' : result.stars === 1 ? 'WONDERFUL!' : 'LOVELY PLAY!';
-    const reasonText = openEnded ? 'OPEN PLAY' : result.reason === 'complete' ? 'WORLD COMPLETE' : result.reason === 'time' ? 'GOOD LONG PLAY' : 'GOOD PLAY';
+    const reasonText = openEnded ? 'OPEN PLAY' : result.laps ? `${result.laps + 1} ROUNDS` : result.reason === 'complete' ? 'WORLD COMPLETE' : result.reason === 'time' ? 'GOOD LONG PLAY' : 'GOOD PLAY';
     const kicker = `${result.meta.title.toUpperCase()} · ${reasonText}`;
     const mins = Math.max(1, Math.round(result.duration / 60));
     this.ui.innerHTML = resultsHTML({
@@ -666,7 +666,7 @@ export class App {
       canSaveArt: (result.meta.id === 'paint' || result.meta.id === 'light') && this.settings.allowArtworkDownload && !!this.artworkData,
       timeUp: this.resultTimeUp,
       openEnded,
-      durationText: `You played for ${mins} minute${mins === 1 ? '' : 's'} — every movement mattered.`,
+      durationText: `You played for ${mins} minute${mins === 1 ? '' : 's'} — every movement mattered.${result.laps ? ` ${result.laps + 1} endless rounds!` : ''}`,
     });
     const meta = result.meta;
     this.fx.burst(this.stage.W * 0.5, this.stage.H * 0.38, {
@@ -894,10 +894,36 @@ export class App {
     });
   }
 
-  private changeSetting(name: string, value: string) {
-    if (name === 'difficulty') {
+  private cycleLength() {
+    const order: Settings['playLength'][] = ['quick', 'normal', 'long', 'endless'];
+    const i = order.indexOf(this.settings.playLength);
+    this.settings.playLength = order[(i + 1) % order.length];
+    saveSettings(this.settings);
+    this.refreshLengthChip();
+    const info = playLengthInfo(this.settings.playLength);
+    this.toast(`World length: ${info.label} · ${info.short} — ${info.hint}`);
+    this.audio.sfx('select');
+  }
+
+  private refreshLengthChip() {
+    const info = playLengthInfo(this.settings.playLength);
+    const chip = this.ui.querySelector<HTMLElement>('.length-pill');
+    if (!chip) return;
+    const b = chip.querySelector('b');
+    const small = chip.querySelector('small');
+    if (b) b.textContent = `${info.label} play`;
+    if (small) small.textContent = `${info.short} · ${info.hint}`;
+  }
+
+  private changeSetting(name: string, value: string) {    if (name === 'difficulty') {
       this.settings.difficulty = value as Settings['difficulty'];
       this.setSeg(name, value);
+    } else if (name === 'length') {
+      this.settings.playLength = value as Settings['playLength'];
+      this.setSeg(name, value);
+      const info = playLengthInfo(this.settings.playLength);
+      this.toast(`World length: ${info.label} · ${info.short} — ${info.hint}`);
+      this.refreshLengthChip();
     } else if (name === 'session') {
       this.settings.sessionMinutes = parseInt(value, 10);
       this.setSeg(name, value);
@@ -1036,6 +1062,9 @@ export class App {
           this.goHome();
         }
         break;
+      case 'cycle-length':
+        this.cycleLength();
+        break;
       case 'parents': {
         e.stopPropagation();
         this.openParentSheet();
@@ -1132,6 +1161,7 @@ export class App {
       case 'set-quality':
       case 'set-model':
       case 'set-reminder':
+      case 'set-length':
         this.changeSetting(action.replace('set-', ''), target.dataset.value ?? '');
         break;
       case 'toggle-mute':
@@ -1484,9 +1514,9 @@ export class App {
     cursor.style.left = `${x}px`;
     cursor.style.top = `${y}px`;
     const el = document.elementFromPoint(x, y) as HTMLElement | null;
-    const card = el?.closest<HTMLElement>('[data-action="play"], [data-action="category"]') ?? null;
+    const card = el?.closest<HTMLElement>('[data-action="play"], [data-action="category"], [data-action="cycle-length"]') ?? null;
     if (card) {
-      const key = card.dataset.game ?? '';
+      const key = card.dataset.game ?? card.dataset.category ?? card.dataset.action ?? '';
       if (key !== this.dwellKey) {
         this.clearDwell();
         this.dwellKey = key;
@@ -1507,7 +1537,7 @@ export class App {
 
   private clearDwell() {
     if (this.cursorTarget) this.cursorTarget.classList.remove('dwell');
-    this.ui.querySelectorAll<HTMLElement>('.card.dwell, .cat-tab.dwell').forEach((c) => c.classList.remove('dwell'));
+    this.ui.querySelectorAll<HTMLElement>('.card.dwell, .cat-tab.dwell, .length-pill.dwell').forEach((c) => c.classList.remove('dwell'));
     this.cursorTarget = null;
     this.dwell = 0;
     this.dwellKey = '';
@@ -1608,6 +1638,8 @@ export class App {
             id: this.session.meta.id,
             phase: this.session.phase,
             score: this.session.score,
+            lap: this.session.lap,
+            lengthScale: this.session.lengthScale,
             debug: (this.session.game as unknown as { debug?: Record<string, number> }).debug ?? null,
           }
         : null,

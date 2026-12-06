@@ -53,6 +53,7 @@ export class MonsterGame implements Game {
   start(host: GameHost) {
     this.host = host;
     this.rng = mulberry32(731 + Math.floor(Math.random() * 100));
+    this.goal = Math.max(180, Math.round(600 * host.lengthScale));
     host.setSong('monster');
     host.setProgress(0, `0 / ${this.goal} m`);
     host.setHint('Run in place to race Grumble', 'run', 8);

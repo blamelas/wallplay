@@ -42,6 +42,7 @@ export class BubbleGame implements Game {
   private t = 0;
   private bubbles: Bubble[] = [];
   private goal = 55;
+  private maxTime = 105;
   private popped = 0;
   private combo = 0;
   private bestCombo = 0;
@@ -58,6 +59,8 @@ export class BubbleGame implements Game {
   start(host: GameHost) {
     this.host = host;
     this.rng = mulberry32(3301);
+    this.goal = Math.max(20, Math.round(55 * host.lengthScale));
+    this.maxTime = Math.round(105 * host.lengthScale);
     host.setSong('bubbles');
     host.setProgress(0, `0 / ${this.goal} bubbles`);
     host.setHint('Move your hands, feet and head to pop bubbles', 'arms', 9);
@@ -186,7 +189,7 @@ export class BubbleGame implements Game {
       });
     }
 
-    if (this.popped >= this.goal || this.t > 105) this.finish();
+    if (this.popped >= this.goal || this.t > this.maxTime) this.finish();
   }
 
   private updateBubbles(dt: number, celebration: boolean) {

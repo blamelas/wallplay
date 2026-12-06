@@ -107,6 +107,7 @@ Large-screen media rules scale cards, type, HUD, sheets and modals at ≥2000 px
 - **Movement to music**: LiveMusic note events, chords, drums and the PLAY body-accent layer ran without errors or runaway audio scheduling; CPU inference with masks held ~45–51 fps at 720p in this environment.
 - **Recording**: pause → Record a 20s moment → clip preview → WebM download. The clip includes canvas video and the sound mix; closing without download revokes the local URL.
 - **Open-ended results**: score-free “What a session!” panel with duration, play again and another world.
+- **World length modes**: Quick/Standard/Long rescaled Lava stones, Monster/Sky/Jungle distance, Bubble goal and cap, Dance rounds, Paint duration and Ninja waves (e.g. Lava 8/14/25 stones, Ninja 11/20/36 waves). Endless was exercised through three consecutive runs: no results overlay, score and lap counter carried over, and the world restarted cleanly.
 - **Categories**: PLAY 8, CREATE 3, EXPLORE 2 at 720p, 1080p, 1440p, 4K, 4:3 and ultrawide; large screen rules reviewed.
 - **Offline**: rebuilt service worker precaches hashed JS/CSS + model/wasm; offline still-image camera start and offline navigation verified.
 - **Production**: CSP, CPU wasm, segmentation masks, camera permission and service worker verified after deployment; no external runtime requests or console errors.

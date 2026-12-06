@@ -1,6 +1,6 @@
 import { icons, moveIcons, brandMark, pip, type IconName, type MoveIcon } from '../art/icons';
 import type { GameCategory, GameMeta } from '../game/types';
-import { GAME_META, GAME_CATEGORIES, CATEGORY_META } from '../game/meta';
+import { GAME_META, GAME_CATEGORIES, CATEGORY_META, PLAY_LENGTHS, playLengthInfo } from '../game/meta';
 import type { Progress, Settings } from '../core/storage';
 
 export function icon(name: IconName, cls = ''): string {
@@ -55,6 +55,7 @@ export function homeScreen(s: HomeState): string {
     : s.cameraReady
       ? 'Camera on · raise a hand to point'
       : 'Camera off';
+  const length = playLengthInfo(s.settings.playLength);
   return `<div class="screen screen-home" data-screen="home">
     <header class="home-top">
       <div class="brand">
@@ -80,6 +81,12 @@ export function homeScreen(s: HomeState): string {
         <p class="tagline">Step in. <em>Play big.</em></p>
       </div>
       <nav class="category-tabs" role="tablist" aria-label="Experience type">${tabs}</nav>
+      <div class="length-row">
+        <button class="length-pill" data-action="cycle-length" aria-label="Play length: ${length.label}. ${length.hint}. Tap to change.">
+          ${icons.timer}
+          <span><b>${length.label} play</b><small>${length.short} · ${length.hint}</small></span>
+        </button>
+      </div>
       <div class="world-grid" data-count="${ids.length}">${cards}</div>
       <div class="home-foot">
         <div class="pip-note">
@@ -525,6 +532,7 @@ export interface SheetState {
 
 export function parentSheet(s: SheetState): string {
   const diffs: Array<[string, string]> = [['auto', 'Auto'], ['gentle', 'Gentle'], ['normal', 'Normal'], ['brave', 'Brave']];
+  const lengths: Array<[string, string]> = PLAY_LENGTHS.map((l) => [l.id, l.label]);
   const sessions: Array<[number, string]> = [[0, 'Off'], [10, '10m'], [15, '15m'], [20, '20m'], [30, '30m']];
   const qualities: Array<[string, string]> = [['auto', 'Auto'], ['high', 'High'], ['balanced', 'Balanced'], ['lite', 'Lite']];
   const models: Array<[string, string]> = [['lite', 'Light'], ['full', 'Full']];
@@ -571,6 +579,10 @@ export function parentSheet(s: SheetState): string {
           <div class="setting-row">
             <div class="label">Difficulty <small>Games also adapt by themselves</small></div>
             ${seg('difficulty', diffs, s.settings.difficulty)}
+          </div>
+          <div class="setting-row">
+            <div class="label">World length <small>Quick challenge, long play or endless rounds</small></div>
+            ${seg('length', lengths, s.settings.playLength)}
           </div>
           <div class="setting-row">
             <div class="label">Play session <small>Then a stretch break appears</small></div>

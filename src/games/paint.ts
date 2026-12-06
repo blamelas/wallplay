@@ -38,6 +38,7 @@ export class PaintGame implements Game {
 
   start(host: GameHost) {
     this.host = host;
+    this.duration = Math.max(50, Math.round(90 * host.lengthScale));
     host.setSong('paint');
     host.setProgress(0, 'paint with big movements');
     host.setHint('Move your hands and feet to paint', 'arms', 8);

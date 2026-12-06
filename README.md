@@ -14,6 +14,7 @@ WALLPLAY turns a webcam and a projected wall into a physical, musical and visual
 - **Movement becomes music** — quantised, scale-safe notes, chords and percussion driven by the body, in the studios and as a subtle layer in every PLAY world.
 - **Local two-player collaboration** — stable player slots, duet roles, joint visual compositions, no accounts or servers.
 - **A local recording studio** — a grown-up can capture a 20-second audiovisual moment, preview it and download it; nothing is uploaded or stored automatically.
+- **Long-play friendly** — Quick (~1 min challenge), Standard, Long (~4 min, default) or Endless rounds that keep the score and restart the world until you stop.
 - **8 complete games**, shared movement detector, game engine, particles, audio and HUD.
 
 ![WALLPLAY home](docs/screenshots/home.png)
@@ -166,6 +167,7 @@ A WebAudio score engine with per-world songs (tempo, scale, chords, bass, pads, 
 ### Difficulty and accessibility
 
 - Difficulty Auto/Gentle/Normal/Brave, plus in-game adaptation.
+- **World length** Quick (~1 min), Standard (~2 min), Long (~4 min, default) or **Endless** (loops the world and keeps your score until a grown-up stops). Change it from the home-screen pill or Parents' corner.
 - Session length with a gentle stretch break.
 - Calm mode reduces flashes, particles and fast motion; system reduced-motion is respected.
 - Big targets, high contrast, no reading required in gameplay, keyboard and body-cursor navigation on the world picker, ARIA labels, focus-visible outlines.

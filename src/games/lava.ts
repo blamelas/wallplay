@@ -69,7 +69,7 @@ export class LavaGame implements Game {
   start(host: GameHost) {
     this.host = host;
     this.rng = mulberry32(9184);
-    this.total = host.difficulty > 0.7 ? 15 : 14;
+    this.total = Math.max(5, Math.round((host.difficulty > 0.7 ? 15 : 14) * host.lengthScale));
     this.buildLevel();
     const first = this.steps[0];
     this.player = { x: first.x, y: first.lowY, jumpT: -1, jumpDur: 0.7, fromX: first.x, fromY: first.lowY, toX: first.x, toY: first.lowY, high: false, land: 0 };

@@ -1,5 +1,6 @@
 import type { AudioEngine, SongId } from '../audio/audio';
 import type { Settings } from '../core/storage';
+import type { PlayLength } from '../core/storage';
 import type { Fx } from '../render/fx';
 import type { MoveIcon, IconName } from '../art/icons';
 import type { BodyState } from '../vision/types';
@@ -53,6 +54,12 @@ export interface GameHost {
   /** wall-clock seconds for decorative motion */
   readonly clock: number;
   readonly difficulty: number;
+  /** 1 = standard, 0.55 = quick challenge, 1.8 = long session */
+  readonly lengthScale: number;
+  readonly playLength: PlayLength;
+  readonly endless: boolean;
+  /** 0 = first run, 1 = first endless lap, ... */
+  readonly lap: number;
   readonly reducedMotion: boolean;
   readonly settings: Settings;
   readonly audio: AudioEngine;
@@ -93,4 +100,6 @@ export interface GameResult {
   bestCombo: number;
   reason: 'complete' | 'quit' | 'time';
   duration: number;
+  /** endless laps completed after the first run */
+  laps?: number;
 }

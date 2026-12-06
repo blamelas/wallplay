@@ -54,6 +54,7 @@ export class SkyGame implements Game {
   start(host: GameHost) {
     this.host = host;
     this.rng = mulberry32(4242 + Math.floor(Math.random() * 50));
+    this.goal = Math.max(220, Math.round(720 * host.lengthScale));
     this.player.y = host.H * 0.5;
     this.player.x = host.W * 0.3;
     host.setSong('sky');

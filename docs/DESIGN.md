@@ -81,6 +81,7 @@ Sensei Owl throws waves at three heights and a wind swipe. Jump the rolling star
 - Difficulty scaling by setting + in-game performance.
 - Countdown with movement pictograms, pause hold, tracking-loss auto-pause, results and stars.
 - Session length with a gentle stretch break.
+- **World length** Quick (~1 min), Standard (~2 min), Long (~4 min, default) and Endless (the finished world restarts with the score kept, lap after lap). Goals, durations, rounds and wave counts scale together; star thresholds scale with them.
 
 ## 5. Movement detection
 
@@ -211,3 +212,4 @@ A parent can pause and choose **Record a 20s moment**. The recorder captures the
 - Parents' corner adds **Live player** and keeps camera privacy copy visible.
 - Body cursor can dwell on category tabs as well as world cards.
 - Open-ended results are celebratory and score-free, with duration and a “What a session!” tone.
+- A home-screen length pill cycles Quick / Standard / Long / Endless without entering a technical menu; Parents' corner mirrors the setting.

@@ -19,12 +19,13 @@ interface Wave {
   cue: number;
 }
 
-const TOTAL = 20;
+const BASE_TOTAL = 20;
 
 export class NinjaGame implements Game {
   meta: GameMeta = META;
   private host!: GameHost;
   private rng = mulberry32(8862);
+  private total = BASE_TOTAL;
   private t = 0;
   private playerX = 0;
   private groundY = 0;
@@ -67,8 +68,9 @@ export class NinjaGame implements Game {
       this.bamboo.push({ x: host.W * (0.02 + i * 0.11), h: host.H * (0.45 + this.rng() * 0.2), sw: this.rng() * 2 });
     }
     this.buildSequence();
+    this.total = Math.max(6, Math.round(BASE_TOTAL * host.lengthScale));
     host.setSong('ninja');
-    host.setProgress(0, `0 / ${TOTAL} waves`);
+    host.setProgress(0, `0 / ${this.total} waves`);
     host.setHint('Watch Sensei Owl. Jump, duck, reach and lean!', 'jump', 9);
     host.setCombo(0);
   }
@@ -76,7 +78,7 @@ export class NinjaGame implements Game {
   private buildSequence() {
     const base: Kind[] = ['star', 'branch', 'lantern', 'swipe'];
     this.sequence = base.slice();
-    while (this.sequence.length < TOTAL) {
+    while (this.sequence.length < this.total) {
       const last = this.sequence[this.sequence.length - 1];
       const last2 = this.sequence[this.sequence.length - 2];
       let k: Kind = base[Math.floor(this.rng() * base.length)];
@@ -117,7 +119,7 @@ export class NinjaGame implements Game {
     }
 
     this.speed = 460 + host.difficulty * 140;
-    if (this.spawned < TOTAL) {
+    if (this.spawned < this.total) {
       this.spawnAt -= dt;
       const active = this.waves.some((w) => w.state === 'incoming');
       if (this.spawnAt <= 0 && !active) {
@@ -153,7 +155,7 @@ export class NinjaGame implements Game {
     if (cuePrompt && cuePrompt !== this.lastPrompt) {
       this.lastPrompt = cuePrompt;
       host.setPrompt(cuePrompt, this.subFor(cuePrompt));
-    } else if (!cuePrompt && this.lastPrompt && this.spawned < TOTAL) {
+    } else if (!cuePrompt && this.lastPrompt && this.spawned < this.total) {
       this.lastPrompt = '';
       host.setPrompt();
     }
@@ -170,9 +172,9 @@ export class NinjaGame implements Game {
       });
     }
 
-    host.setProgress(this.resolved / TOTAL, `${this.resolved} / ${TOTAL} waves`);
+    host.setProgress(this.resolved / this.total, `${this.resolved} / ${this.total} waves`);
 
-    if (this.spawned >= TOTAL && this.waves.every((w) => w.state !== 'incoming') && this.resolved >= TOTAL) {
+    if (this.spawned >= this.total && this.waves.every((w) => w.state !== 'incoming') && this.resolved >= this.total) {
       this.finishDojo();
     }
   }
@@ -249,7 +251,7 @@ export class NinjaGame implements Game {
       host.popup('bonk!', this.playerX, this.groundY - 220, '#FFB3A0', 30);
       host.fx.burst(w.x, w.y, { count: 12, kind: ['dot', 'star'], color: ['#FFB3A0', '#FFF4DD'], speed: 260, life: 0.8, gravity: 400, size: 8 });
     }
-    if (this.resolved >= TOTAL) {
+    if (this.resolved >= this.total) {
       this.finishDojo();
     }
   }
@@ -259,7 +261,7 @@ export class NinjaGame implements Game {
     this.done = 0.001;
     this.gong = 1;
     this.host.audio.sfx('success');
-    this.host.setProgress(1, `${TOTAL} / ${TOTAL} waves`);
+    this.host.setProgress(1, `${this.total} / ${this.total} waves`);
     this.host.setPrompt('Sensei bows to you', 'a true wall ninja');
     this.host.audio.sfx('drum', { volume: 1.2 });
     for (let i = 0; i < 3; i++) {

@@ -1,4 +1,5 @@
 import type { GameCategory, GameId, GameMeta } from './types';
+import type { PlayLength } from '../core/storage';
 
 export const GAME_META: Record<GameId, GameMeta> = {
   lava: {
@@ -196,9 +197,21 @@ export const CATEGORY_META: Record<GameCategory, { label: string; hint: string }
   explore: { label: 'Explore', hint: '2 living worlds' },
 };
 
-export function starsFor(meta: GameMeta, score: number): number {
-  if (score >= meta.par[2]) return 3;
-  if (score >= meta.par[1]) return 2;
-  if (score >= meta.par[0]) return 1;
+export function starsFor(meta: GameMeta, score: number, lengthScale = 1): number {
+  const par = meta.par.map((p) => p * lengthScale) as [number, number, number];
+  if (score >= par[2]) return 3;
+  if (score >= par[1]) return 2;
+  if (score >= par[0]) return 1;
   return 0;
+}
+
+export const PLAY_LENGTHS: Array<{ id: PlayLength; label: string; short: string; hint: string }> = [
+  { id: 'quick', label: 'Quick', short: '~1 min', hint: 'short competitive run' },
+  { id: 'normal', label: 'Standard', short: '~2 min', hint: 'classic world length' },
+  { id: 'long', label: 'Long', short: '~4 min', hint: 'room to settle in' },
+  { id: 'endless', label: 'Endless', short: 'no finish', hint: 'loops until you stop' },
+];
+
+export function playLengthInfo(id: PlayLength) {
+  return PLAY_LENGTHS.find((l) => l.id === id) ?? PLAY_LENGTHS[2];
 }

@@ -2,6 +2,8 @@
 export type Difficulty = 'auto' | 'gentle' | 'normal' | 'brave';
 export type Quality = 'auto' | 'high' | 'balanced' | 'lite';
 export type VisionModel = 'lite' | 'full';
+/** quick = short competitive run, long = default family session, endless = loops until you stop */
+export type PlayLength = 'quick' | 'normal' | 'long' | 'endless';
 
 export interface Settings {
   version: 2;
@@ -10,6 +12,8 @@ export interface Settings {
   sfx: number;
   muted: boolean;
   difficulty: Difficulty;
+  /** How long a PLAY world runs before its celebration. CREATE/EXPLORE stay open. */
+  playLength: PlayLength;
   sessionMinutes: number; // 0 = off
   reducedMotion: boolean;
   quality: Quality;
@@ -44,6 +48,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sfx: 0.9,
   muted: false,
   difficulty: 'auto',
+  playLength: 'long',
   sessionMinutes: 20,
   reducedMotion: false,
   quality: 'auto',
@@ -88,6 +93,7 @@ export function loadSettings(): Settings {
   s.overscan = Math.min(0.08, Math.max(0, Number(s.overscan) || 0));
   if (typeof s.liveCamera !== 'boolean') s.liveCamera = true;
   if (!['auto', 'gentle', 'normal', 'brave'].includes(s.difficulty)) s.difficulty = 'auto';
+  if (!['quick', 'normal', 'long', 'endless'].includes(s.playLength)) s.playLength = 'long';
   if (!['auto', 'high', 'balanced', 'lite'].includes(s.quality)) s.quality = 'auto';
   if (!['lite', 'full'].includes(s.visionModel)) s.visionModel = 'lite';
   if (![0, 10, 15, 20, 30].includes(s.sessionMinutes)) s.sessionMinutes = 20;

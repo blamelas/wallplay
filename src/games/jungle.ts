@@ -61,6 +61,7 @@ export class JungleGame implements Game {
   start(host: GameHost) {
     this.host = host;
     this.rng = mulberry32(5511 + Math.floor(Math.random() * 40));
+    this.goal = Math.max(240, Math.round(760 * host.lengthScale));
     host.setSong('jungle');
     host.setProgress(0, `0 / ${this.goal} m`);
     host.setHint('Jump the mossy logs', 'jump', 8);

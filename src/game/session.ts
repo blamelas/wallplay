@@ -48,6 +48,12 @@ export class GameSession implements GameHost {
   t = 0;
   clock = 0;
   difficulty: number;
+  readonly lengthScale: number;
+  readonly playLength: Settings['playLength'];
+  readonly endless: boolean;
+  lap = 0;
+  private maxPlay: number;
+  private lapBreak = 0;
   private countdown = 3.5;
   private lastCount = 4;
   private scoreVal = 0;
@@ -77,6 +83,10 @@ export class GameSession implements GameHost {
     this.callbacks = callbacks;
     this.camera = new CameraVisuals(camera, source, settings);
     this.difficulty = settings.difficulty === 'gentle' ? 0.28 : settings.difficulty === 'brave' ? 0.8 : settings.difficulty === 'normal' ? 0.52 : 0.45;
+    this.playLength = settings.playLength;
+    this.endless = settings.playLength === 'endless';
+    this.lengthScale = this.endless ? 1 : settings.playLength === 'quick' ? 0.55 : settings.playLength === 'normal' ? 1 : 1.8;
+    this.maxPlay = meta.openEnded ? 0 : settings.playLength === 'quick' ? 210 : settings.playLength === 'normal' ? 360 : 780;
     this.game = createGame(meta.id);
     this.game.start(this);
     this.callbacks.onCountdown(3);
@@ -164,9 +174,14 @@ export class GameSession implements GameHost {
 
   finish(reason: GameResult['reason'] = 'complete') {
     if (this.finished) return;
+    if (this.endless && reason !== 'quit') {
+      if (this.lapBreak > 0) return;
+      this.nextLap();
+      return;
+    }
     this.finished = true;
     this.phase = 'done';
-    const stars = starsFor(this.meta, this.scoreVal);
+    const stars = starsFor(this.meta, this.scoreVal, this.lengthScale);
     this.audio.setEnergy(0.2);
     const result: GameResult = {
       meta: this.meta,
@@ -175,8 +190,26 @@ export class GameSession implements GameHost {
       bestCombo: this.bestComboVal,
       reason,
       duration: this.sessionPlay,
+      laps: this.lap,
     };
     this.callbacks.onEnd(result);
+  }
+
+  /** Endless play: celebrate the finished run, keep the score and start the next lap. */
+  private nextLap() {
+    this.lap += 1;
+    this.difficulty = Math.min(1, this.difficulty + 0.05);
+    this.progressVal = 0;
+    this.goalText = '';
+    this.lapBreak = 1.9;
+    this.game.dispose?.();
+    this.game = createGame(this.meta.id);
+    this.game.start(this);
+    this.setPrompt();
+    this.fx.clear();
+    this.popups = [];
+    this.audio.sfx('success');
+    this.pushHud();
   }
 
   pause(reason: 'user' | 'lost' = 'user') {
@@ -196,8 +229,8 @@ export class GameSession implements GameHost {
     this.finished = true;
     this.phase = 'done';
     const result: GameResult = {
-      meta: this.meta, score: this.scoreVal, stars: starsFor(this.meta, this.scoreVal),
-      bestCombo: this.bestComboVal, reason: 'quit', duration: this.sessionPlay,
+      meta: this.meta, score: this.scoreVal, stars: starsFor(this.meta, this.scoreVal, this.lengthScale),
+      bestCombo: this.bestComboVal, reason: 'quit', duration: this.sessionPlay, laps: this.lap,
     };
     this.callbacks.onEnd(result);
   }
@@ -241,6 +274,12 @@ export class GameSession implements GameHost {
       this.updatePopups(d);
       return;
     }
+    if (this.lapBreak > 0) {
+      this.lapBreak = Math.max(0, this.lapBreak - d);
+      this.fx.update(d);
+      this.pushHud();
+      return;
+    }
     // camera loss auto-pause (never in demo)
     if (this.source === 'camera' && !body.present && body.timeSinceSeen > 1.2) {
       this.pause('lost');
@@ -258,7 +297,7 @@ export class GameSession implements GameHost {
       else if (body.armsWide && Math.floor(this.t * 2) % 6 === 0) this.audio.bodyAccent(body.head.y, body.motion, 'arms');
       else if (body.motion > 0.3) this.audio.bodyAccent(body.head.y, body.motion, 'move');
     }
-    if (this.sessionPlay > 300) this.finish('time');
+    if (this.maxPlay > 0 && this.sessionPlay > this.maxPlay) this.finish('time');
     this.pushHud();
   }
 
@@ -318,6 +357,18 @@ export class GameSession implements GameHost {
       ctx.save();
       ctx.globalAlpha = Math.min(1, a);
       outlinedText(ctx, p.text, p.x, p.y, `800 ${p.size}px 'Baloo 2', sans-serif`, p.color, 'rgba(42,21,56,0.85)', 8);
+      ctx.restore();
+    }
+    if (this.lapBreak > 0) {
+      const W = stage.W;
+      const H = stage.H;
+      const a = Math.min(1, this.lapBreak / 0.4);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = 'rgba(10,5,20,0.5)';
+      ctx.fillRect(0, 0, W, H);
+      outlinedText(ctx, `ROUND ${this.lap + 1}`, W * 0.5, H * 0.44, `800 ${Math.round(H * 0.09)}px 'Baloo 2', sans-serif`, '#FFD166', 'rgba(42,21,56,0.9)', Math.round(H * 0.016));
+      outlinedText(ctx, 'ENDLESS PLAY', W * 0.5, H * 0.54, `700 ${Math.round(H * 0.032)}px 'Nunito', sans-serif`, '#FFF4DD', 'rgba(42,21,56,0.85)', Math.round(H * 0.007));
       ctx.restore();
     }
     stage.end();

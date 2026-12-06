@@ -66,6 +66,7 @@ export class DanceGame implements Game {
   private currentBody: BodyState | null = null;
   private currentMove: Move = ROUNDS[0][0];
   private totalMoves = 12;
+  private roundsToPlay = 3;
   private done = 0;
   private finished = false;
   private everMatched = false;
@@ -73,6 +74,8 @@ export class DanceGame implements Game {
 
   start(host: GameHost) {
     this.host = host;
+    this.roundsToPlay = Math.max(1, Math.round(3 * host.lengthScale));
+    this.totalMoves = this.roundsToPlay * ROUNDS[0].length;
     host.setSong('dance');
     host.setProgress(0, `0 / ${this.totalMoves} moves`);
     host.setHint('Copy Momo with your whole body', 'dance', 8);
@@ -86,7 +89,7 @@ export class DanceGame implements Game {
     this.moveIndex = 0;
     this.phase = 'intro';
     this.phaseT = 0;
-    this.currentMove = ROUNDS[r][0];
+    this.currentMove = ROUNDS[r % ROUNDS.length][0];
     this.host.setPrompt();
     this.host.audio.sfx('start');
   }
@@ -97,7 +100,7 @@ export class DanceGame implements Game {
     this.hold = 0;
     this.success = false;
     this.scoreShown = false;
-    this.currentMove = ROUNDS[this.round][this.moveIndex];
+    this.currentMove = ROUNDS[this.round % ROUNDS.length][this.moveIndex];
     this.momoPose = this.currentMove.momo;
     this.host.setPrompt();
     this.host.audio.sfx('tick', { volume: 0.5, pitch: 1.1 });
@@ -223,10 +226,10 @@ export class DanceGame implements Game {
       case 'feedback': {
         if (this.phaseT > 1.1) {
           this.moveIndex++;
-          if (this.moveIndex >= ROUNDS[this.round].length) {
+          if (this.moveIndex >= ROUNDS[this.round % ROUNDS.length].length) {
             this.phase = 'roundEnd';
             this.phaseT = 0;
-            this.host.setPrompt(`Round ${this.round + 1} clear!`, this.round < 2 ? 'here comes the next one' : 'you are a superstar');
+            this.host.setPrompt(`Round ${this.round + 1} clear!`, this.round < this.roundsToPlay - 1 ? 'here comes the next one' : 'you are a superstar');
             this.host.audio.sfx('success');
             this.host.addScore(60 + this.round * 40, { quiet: true });
             this.momoSpin = 1.4;
@@ -246,7 +249,7 @@ export class DanceGame implements Game {
       case 'roundEnd': {
         this.confetti = Math.max(0.2, this.confetti - dt * 0.2);
         if (this.phaseT > 2.6) {
-          if (this.round < 2) this.startRound(this.round + 1);
+          if (this.round < this.roundsToPlay - 1) this.startRound(this.round + 1);
           else {
             this.phase = 'finale';
             this.phaseT = 0;
