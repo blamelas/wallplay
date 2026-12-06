@@ -3,8 +3,12 @@ import type { Settings } from '../core/storage';
 import type { Fx } from '../render/fx';
 import type { MoveIcon, IconName } from '../art/icons';
 import type { BodyState } from '../vision/types';
+import type { CameraVisuals } from '../vision/visuals';
 
-export type GameId = 'lava' | 'monster' | 'sky' | 'jungle' | 'bubbles' | 'dance' | 'paint' | 'ninja';
+export type GameId =
+  | 'lava' | 'monster' | 'sky' | 'jungle' | 'bubbles' | 'dance' | 'paint' | 'ninja'
+  | 'orchestra' | 'garden' | 'light' | 'universe' | 'sculpture';
+export type GameCategory = 'play' | 'create' | 'explore';
 
 export interface GameMeta {
   id: GameId;
@@ -19,6 +23,11 @@ export interface GameMeta {
   scoreIcon: IconName;
   scoreLabel: string;
   par: [number, number, number];
+  /** subtle movement-to-music accents for PLAY worlds */
+  bodyMusic?: boolean;
+  category?: 'play' | 'create' | 'explore';
+  cameraStyle?: 'cutout' | 'mirror' | 'world';
+  openEnded?: boolean;
   duration: string;
 }
 
@@ -48,6 +57,8 @@ export interface GameHost {
   readonly settings: Settings;
   readonly audio: AudioEngine;
   readonly fx: Fx;
+  readonly camera: CameraVisuals;
+  readonly body: BodyState;
   readonly source: 'camera' | 'demo';
   readonly score: number;
   readonly combo: number;

@@ -19,6 +19,7 @@ export interface Settings {
   safetyReminder: 'once' | 'always' | 'never';
   allowArtworkDownload: boolean;
   showCalibration: boolean;
+  liveCamera: boolean;
 }
 
 export interface GameBest {
@@ -52,6 +53,7 @@ export const DEFAULT_SETTINGS: Settings = {
   safetyReminder: 'once',
   allowArtworkDownload: false,
   showCalibration: true,
+  liveCamera: true,
 };
 
 export const DEFAULT_PROGRESS: Progress = {
@@ -84,6 +86,7 @@ export function loadSettings(): Settings {
   s.music = Math.min(1, Math.max(0, Number(s.music) || 0));
   s.sfx = Math.min(1, Math.max(0, Number(s.sfx) || 0));
   s.overscan = Math.min(0.08, Math.max(0, Number(s.overscan) || 0));
+  if (typeof s.liveCamera !== 'boolean') s.liveCamera = true;
   if (!['auto', 'gentle', 'normal', 'brave'].includes(s.difficulty)) s.difficulty = 'auto';
   if (!['auto', 'high', 'balanced', 'lite'].includes(s.quality)) s.quality = 'auto';
   if (!['lite', 'full'].includes(s.visionModel)) s.visionModel = 'lite';

@@ -1,6 +1,6 @@
 import { icons, moveIcons, brandMark, pip, type IconName, type MoveIcon } from '../art/icons';
-import type { GameMeta } from '../game/types';
-import { GAME_META, GAME_ORDER } from '../game/meta';
+import type { GameCategory, GameMeta } from '../game/types';
+import { GAME_META, GAME_CATEGORIES, CATEGORY_META } from '../game/meta';
 import type { Progress, Settings } from '../core/storage';
 
 export function icon(name: IconName, cls = ''): string {
@@ -18,13 +18,13 @@ export function starsRow(n: number, cls = 'card-stars'): string {
 }
 
 function card(meta: GameMeta, stars: number): string {
-  return `<button class="card" data-action="play" data-game="${meta.id}" style="--accent:${meta.accent}" aria-label="${meta.title}. ${meta.blurb}">
+  return `<button class="card ${meta.openEnded ? 'card-open-ended' : ''}" data-action="play" data-game="${meta.id}" style="--accent:${meta.accent}" aria-label="${meta.title}. ${meta.blurb}">
     <canvas class="card-art" data-card="${meta.id}" width="1280" height="768" aria-hidden="true"></canvas>
     <span class="card-shade" aria-hidden="true"></span>
     <span class="card-top" aria-hidden="true">${meta.movement.map((m) => `<span class="card-move">${moveIcon(m)}</span>`).join('')}</span>
     <span class="card-body">
       <span class="card-title">${meta.title}<small>${meta.cardLine}</small></span>
-      ${starsRow(stars)}
+      ${meta.openEnded ? `<span class="card-open">${icons.sparkle} OPEN PLAY</span>` : starsRow(stars)}
     </span>
   </button>`;
 }
@@ -34,14 +34,22 @@ export interface HomeState {
   settings: Settings;
   cameraReady: boolean;
   demo: boolean;
+  category: GameCategory;
 }
 
 export function homeScreen(s: HomeState): string {
-  const cards = GAME_ORDER.map((id) => {
+  const ids = GAME_CATEGORIES[s.category];
+  const cards = ids.map((id) => {
     const meta = GAME_META[id];
     const best = s.progress.games[id]?.stars ?? 0;
     return card(meta, best);
   }).join('');
+  const tabs = (Object.keys(GAME_CATEGORIES) as GameCategory[])
+    .map((key) => `<button class="cat-tab ${key === s.category ? 'on' : ''}" data-action="category" data-category="${key}" role="tab" aria-selected="${key === s.category}">
+      <span class="cat-icon">${icons[key === 'play' ? 'play' : key === 'create' ? 'note' : 'globe']}</span>
+      <span class="cat-text">${CATEGORY_META[key].label}<small>${CATEGORY_META[key].hint}</small></span>
+    </button>`)
+    .join('');
   const status = s.demo
     ? 'Demo controls · no camera'
     : s.cameraReady
@@ -71,7 +79,8 @@ export function homeScreen(s: HomeState): string {
         <h1 class="wordmark"><span class="word-wall tilt">WALL</span><span class="word-play tilt-2">PLAY</span></h1>
         <p class="tagline">Step in. <em>Play big.</em></p>
       </div>
-      <div class="world-grid">${cards}</div>
+      <nav class="category-tabs" role="tablist" aria-label="Experience type">${tabs}</nav>
+      <div class="world-grid" data-count="${ids.length}">${cards}</div>
       <div class="home-foot">
         <div class="pip-note">
           <span aria-hidden="true">${pip('happy')}</span>
@@ -354,6 +363,22 @@ export function setupScreen(s: SetupState): string {
 }
 
 export function hudHTML(meta: GameMeta, demo: boolean): string {
+  const pause = `<button class="pause-hold" data-action="hold-pause" aria-label="Pause game (hold)">
+    <span class="hold-ring" id="pause-ring"></span>
+    ${icons.pause}
+  </button>`;
+  if (meta.openEnded) {
+    return `<div class="hud-layer open ${demo ? 'demo' : ''}">
+      <div class="hud-top">
+        <div class="hud-open-title"><span>${icons.sparkle}</span>${meta.title}</div>
+        <div class="hud-right">${pause}</div>
+      </div>
+      <div class="hud-hint hide" id="hud-hint">${icons.sparkle}<span id="hud-hint-text"></span></div>
+      <div class="hud-prompt" id="hud-prompt" style="display:none"></div>
+      ${demo ? `<div class="demo-badge">${icons.info} Demo mode · not camera tracking</div>
+        <div class="demo-help"><span><b class="kbd">A</b><b class="kbd">D</b> move</span><span><b class="kbd">SPACE</b> jump</span><span><b class="kbd">S</b> crouch</span><span><b class="kbd">W</b> arms up</span><span><b class="kbd">E</b> arms wide</span><span><b class="kbd">Q</b><b class="kbd">R</b> reach</span><span>+ mouse</span></div>` : ''}
+    </div>`;
+  }
   return `<div class="hud-layer ${demo ? 'demo' : ''}">
     <div class="hud-top">
       <div class="hud-score" id="hud-score">${icons[meta.scoreIcon]}<span id="hud-score-num">0</span></div>
@@ -363,10 +388,7 @@ export function hudHTML(meta: GameMeta, demo: boolean): string {
       </div>
       <div class="hud-right">
         <div class="hud-combo" id="hud-combo">x0</div>
-        <button class="pause-hold" data-action="hold-pause" aria-label="Pause game (hold)">
-          <span class="hold-ring" id="pause-ring"></span>
-          ${icons.pause}
-        </button>
+        ${pause}
       </div>
     </div>
     <div class="hud-hint hide" id="hud-hint">${icons.sparkle}<span id="hud-hint-text"></span></div>
@@ -398,8 +420,26 @@ export function pauseHTML(): string {
           <button class="btn btn-ghost btn-sm" data-action="restart">${icons.restart} Restart</button>
           <button class="btn btn-ghost btn-sm" data-action="parents">${icons.gear} Parents</button>
         </div>
+        <button class="btn btn-ghost btn-sm" data-action="record-start">${icons.camera} Record a 20s moment</button>
+        <p style="margin:0.2em 0 0;font-size:clamp(10px,1.3vmin,12px);font-weight:700;color:rgba(255,244,221,.45)">Local only · includes the camera image and sound</p>
         <button class="btn btn-coral btn-sm" data-action="stop-game">${icons.home} Stop & go home</button>
       </div>
+    </div>
+  </div>`;
+}
+
+export function recordingHTML(url: string, seconds: number): string {
+  return `<div class="screen screen-centered" style="background:rgba(10,5,20,.72);backdrop-filter:blur(7px)">
+    <div class="panel record-panel">
+      <div class="results-kicker">A little moment</div>
+      <h2>Your ${Math.round(seconds)}-second clip</h2>
+      <p>Recorded locally. It includes the camera image and the sound mix — nothing was uploaded. Download it only if you want to keep it.</p>
+      <video src="${url}" controls autoplay playsinline aria-label="Recorded WALLPLAY clip"></video>
+      <div class="result-actions">
+        <button class="btn btn-primary" data-action="record-download">${icons.download} Download clip</button>
+        <button class="btn btn-ghost" data-action="record-close">${icons.play} Keep playing</button>
+      </div>
+      <p style="margin:0.8em 0 0;font-size:clamp(10px,1.3vmin,12px);font-weight:700;color:rgba(255,244,221,.4)">The clip disappears when this panel closes unless you download it.</p>
     </div>
   </div>`;
 }
@@ -425,6 +465,8 @@ export interface ResultView {
   gameId: string;
   canSaveArt: boolean;
   timeUp: boolean;
+  openEnded?: boolean;
+  durationText?: string;
 }
 
 export function resultsHTML(r: ResultView): string {
@@ -432,11 +474,13 @@ export function resultsHTML(r: ResultView): string {
     <div class="panel results-panel">
       <div class="results-kicker">${r.kicker}</div>
       <h1>${r.title}</h1>
-      <div class="result-stars">
-        ${[0, 1, 2].map((i) => `<span style="display:${i < r.stars ? 'inline-flex' : 'inline-flex'};width:clamp(38px,7vmin,74px);height:auto;color:${i < r.stars ? 'var(--gold)' : 'rgba(255,244,221,.14)'}${i < r.stars ? ';filter:drop-shadow(0 6px 18px rgba(255,209,102,.45))' : ''};animation:${i < r.stars ? `star-in .6s var(--ease-snap) ${i * 0.15}s both` : 'none'}">${icons.star}</span>`).join('')}
+      ${r.openEnded
+        ? `<div class="result-open"><span class="result-open-orb">${icons.sparkle}</span><div>${r.durationText ?? 'A moment made together'}<small>No score — just play, sound and light.</small></div></div>`
+        : `<div class="result-stars">
+        ${[0, 1, 2].map((i) => `<span style="display:inline-flex;width:clamp(38px,7vmin,74px);height:auto;color:${i < r.stars ? 'var(--gold)' : 'rgba(255,244,221,.14)'}${i < r.stars ? ';filter:drop-shadow(0 6px 18px rgba(255,209,102,.45))' : ''};animation:${i < r.stars ? `star-in .6s var(--ease-snap) ${i * 0.15}s both` : 'none'}">${icons.star}</span>`).join('')}
       </div>
       <div class="result-score">${Math.round(r.score).toLocaleString('en-US')} <small>${r.scoreLabel}</small></div>
-      <div class="result-best">${r.bestText}</div>
+      <div class="result-best">${r.bestText}</div>`}
       <div class="result-actions">
         <button class="btn btn-primary btn-big" data-action="play-again" data-game="${r.gameId}">${icons.restart} Play again</button>
         <button class="btn btn-ghost" data-action="worlds">${icons.globe} Another world</button>
@@ -558,6 +602,10 @@ export function parentSheet(s: SheetState): string {
           <div class="setting-row">
             <div class="label">Camera <small>${s.cameraLive ? 'Tracking locally' : s.cameraError || 'Off'}</small></div>
             <button class="btn btn-sm btn-ghost" data-action="camera-setup">${icons.camera} Setup</button>
+          </div>
+          <div class="setting-row">
+            <div class="label">Live player <small>Project the camera into the worlds</small></div>
+            <button class="switch ${s.settings.liveCamera ? 'on' : ''}" data-action="toggle-live-camera" aria-label="Live camera visuals" aria-pressed="${s.settings.liveCamera}"></button>
           </div>
           <div class="setting-row">
             <div class="label">Tracking model <small>Light is faster; Full is sharper</small></div>

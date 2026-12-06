@@ -418,21 +418,28 @@ export class NinjaGame implements Game {
       ctx.fill();
       ctx.globalAlpha = 1;
     }
-    drawKid(ctx, {
-      x: px,
-      footY,
-      height: H * 0.22,
-      t: this.t,
-      run: 0.2,
-      runPhase: this.t * 2,
-      air: this.jumpLift / 175,
-      crouch: this.crouch,
-      lean: this.lean,
-      armsUp: this.currentBody?.armsUp ?? false,
-      armsWide: this.currentBody?.armsWide ?? false,
-      glow: 0.55,
-      palette: undefined,
-    });
+    const live = host.camera.active && host.body.present
+      ? host.camera.drawCutout(ctx, host.body.pose, px, footY, H * 0.245, {
+          glowColor: '#B79CFF', glow: 28, slot: 0, lean: this.lean * 0.08,
+        })
+      : false;
+    if (!live) {
+      drawKid(ctx, {
+        x: px,
+        footY,
+        height: H * 0.22,
+        t: this.t,
+        run: 0.2,
+        runPhase: this.t * 2,
+        air: this.jumpLift / 175,
+        crouch: this.crouch,
+        lean: this.lean,
+        armsUp: this.currentBody?.armsUp ?? false,
+        armsWide: this.currentBody?.armsWide ?? false,
+        glow: 0.55,
+        palette: undefined,
+      });
+    }
     ctx.restore();
 
     // gong waves

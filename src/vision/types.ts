@@ -29,6 +29,32 @@ export interface PosePoints {
   rAnkle: Vec2;
 }
 
+export interface LivePlayer {
+  id: number;
+  present: boolean;
+  pose: PosePoints;
+  head: Vec2;
+  hands: { left: Vec2; right: Vec2 };
+  feet: { left: Vec2; right: Vec2 };
+  hips: Vec2;
+  shoulders: Vec2;
+  /** mirrored normalised position (0..1) and body height fraction */
+  x: number;
+  y: number;
+  height: number;
+  lean: number;
+  motion: number;
+  energy: number;
+  jump: boolean;
+  jumpLift: number;
+  crouch: boolean;
+  armsUp: boolean;
+  armsWide: boolean;
+  reach: boolean;
+  reachSide: -1 | 0 | 1;
+  timeSinceSeen: number;
+}
+
 export interface BodyState {
   present: boolean;
   confidence: number;
@@ -67,6 +93,8 @@ export interface BodyState {
   pose: PosePoints;
   /** optional second player (co-op worlds) */
   second: { pose: PosePoints; hands: { left: Vec2; right: Vec2 }; feet: { left: Vec2; right: Vec2 }; head: Vec2 } | null;
+  /** stable left/right live player slots, usable by multiplayer experiences */
+  players: LivePlayer[];
   /** how long since a body was last seen, seconds */
   timeSinceSeen: number;
   source: 'camera' | 'demo';
@@ -91,7 +119,7 @@ export function emptyBody(source: 'camera' | 'demo' = 'camera'): BodyState {
     reachSide: 0, motion: 0, running: 0, steps: 0, dance: 0,
     head: v(0.5, 0.2), neck: v(0.5, 0.3), hands: { left: v(0.38, 0.52), right: v(0.62, 0.52) },
     feet: { left: v(0.43, 0.9), right: v(0.57, 0.9) }, hips: v(0.5, 0.55), shoulders: v(0.5, 0.32),
-    pose: emptyPose(), second: null, timeSinceSeen: 99, source,
+    pose: emptyPose(), second: null, players: [], timeSinceSeen: 99, source,
   };
 }
 

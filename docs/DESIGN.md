@@ -138,3 +138,76 @@ The demo source is intentionally separate and labelled. It never claims to be ca
 - **Static architecture**: no backend, no database, no auth, no secrets. Deployable to any static host.
 
 See `docs/TESTING.md` for what was actually verified.
+
+---
+
+# Expansion — physical, musical, visual playground
+
+## 10. Three kinds of experience
+
+The home has three large tabs, not a single undifferentiated grid:
+
+- **PLAY** — the eight movement games, objective-driven and scored.
+- **CREATE** — Body Orchestra, Music Garden and Light Studio. No score, no fail, no timer; the session can end positively after a few minutes or a grown-up can leave through pause.
+- **EXPLORE** — Generative Universe and Living Sculpture. Shared environments that respond and evolve rather than test.
+
+The card language changes: OPEN PLAY replaces star ratings for the open experiences, and the PLAY tab keeps local stars.
+
+## 11. Live camera as a first-class material
+
+`CameraVisuals` is the shared compositor used by every experience.
+
+- **MIRROR**: full-screen, mirrored, cover-fitted video with colour washes, vignette, live instrumentation and a soft mix into the world.
+- **CUT-OUT**: the child is extracted from the room and placed as the character in the illustrated world. The preferred method is MediaPipe's pose segmentation mask read on CPU; a tracked-joint silhouette is the fallback. The cut-out inherits a world glow, a soft film grade and the game's scale.
+- **HIDDEN**: a drawn character takes over; the parent can hide live projection without disabling tracking.
+
+Every game chooses a mode:
+Lava, Grumble, Sky, Jungle, Dance and Ninja use CUT-OUT; Bubble Storm and Magic Paint use MIRROR; Body Orchestra, Music Garden, Light Studio, Generative Universe and Living Sculpture use MIRROR; a second dancer in Dance uses a live cut-out overlay.
+
+The compositor deliberately avoids pretending to understand more than it does. It never labels joint silhouettes as semantic background removal; precise cut-outs are only used when the mask is readable, and the fallback is visually graceful.
+
+## 12. Movement becomes music
+
+`LiveMusic` (shared) turns tracked movement into musical events:
+
+- eighth-note quantisation at the experience's tempo
+- the current song's scale and root (`AudioEngine.scaleNote`)
+- melody from height, rhythm from the second player, chords from open arms
+- jump → taiko accent; crouch → low marimba/bass; reach → bell
+- event cooldowns, polyphony limits and motion gates
+- the soundtrack bed stays beneath the live notes
+
+The PLAY worlds also receive a restrained body-music layer from `GameSession`: jumps/crouches/open arms/motion become quiet scale-safe notes. The goal is a soundtrack that feels caused by the body, not a pile of disconnected effects.
+
+## 13. Multiplayer identity
+
+`MultiPlayerTracker` receives the two poses MediaPipe returns and matches them to stable slots by proximity. It keeps a short grace period for occlusion, derives per-player height, ambient motion, jump, crouch, lean, arms and reach, and exposes them as `body.players`.
+
+- Body Orchestra: melody and rhythm roles, with visible role labels.
+- Music Garden: both players wake flowers; the garden is shared.
+- Light Studio: simultaneous trails from both bodies.
+- Generative Universe: one shared sky, both players create stars and ripples.
+- Living Sculpture: the creature sits above the players; both influence its petals and tendrils.
+- Bubble Storm: stable player slots drive both bodies' colliders.
+- Dance Lab: a second dancer appears on stage.
+
+Identity is deliberately not claimed to be perfect. A long occlusion or identical crossing can reassign roles; the experience treats both children as contributors to one shared result rather than a competitive scoreboard.
+
+## 14. Local recording
+
+A parent can pause and choose **Record a 20s moment**. The recorder captures the composited canvas plus the WebAudio master with the open standards `canvas.captureStream` and `MediaRecorder`. The result is previewed in a local modal, downloadable as WebM, and discarded when the modal closes unless downloaded. No upload, no automatic storage, no background recording.
+
+## 15. Audio architecture additions
+
+- Convolution reverb (procedural impulse) and a soft feedback echo on the music bus.
+- Public musical atoms: `playNote`, `playChord`, `drum`, `scaleNote`, `bodyAccent`.
+- Five new song beds for the studios and explore worlds.
+- Recording master stream via `MediaStreamAudioDestinationNode`.
+
+## 16. UX additions
+
+- Category tabs with large icons and open-play language.
+- Pause now offers recording and remains immediately reachable during the countdown.
+- Parents' corner adds **Live player** and keeps camera privacy copy visible.
+- Body cursor can dwell on category tabs as well as world cards.
+- Open-ended results are celebratory and score-free, with duration and a “What a session!” tone.

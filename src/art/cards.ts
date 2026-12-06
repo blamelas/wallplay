@@ -7,6 +7,11 @@ import { drawBubblesCard } from '../games/bubbles';
 import { drawDanceCard } from '../games/dance';
 import { drawPaintCard } from '../games/paint';
 import { drawNinjaCard } from '../games/ninja';
+import { drawOrchestraCard } from '../games/orchestra';
+import { drawGardenCard } from '../games/garden';
+import { drawLightCard } from '../games/light';
+import { drawUniverseCard } from '../games/universe';
+import { drawSculptureCard } from '../games/sculpture';
 
 const painters: Record<GameId, (ctx: CanvasRenderingContext2D, w: number, h: number, t: number) => void> = {
   lava: drawLavaCard,
@@ -17,6 +22,11 @@ const painters: Record<GameId, (ctx: CanvasRenderingContext2D, w: number, h: num
   dance: drawDanceCard,
   paint: drawPaintCard,
   ninja: drawNinjaCard,
+  orchestra: drawOrchestraCard,
+  garden: drawGardenCard,
+  light: drawLightCard,
+  universe: drawUniverseCard,
+  sculpture: drawSculptureCard,
 };
 
 export function renderCardArt(canvas: HTMLCanvasElement, id: GameId, t = 0) {

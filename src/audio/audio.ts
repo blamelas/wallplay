@@ -13,6 +13,11 @@ export type SongId =
   | 'paint'
   | 'ninja'
   | 'results'
+  | 'orchestra'
+  | 'garden'
+  | 'light'
+  | 'universe'
+  | 'sculpture'
   | 'none';
 
 export type SfxName =
@@ -86,6 +91,31 @@ const SONGS: Record<Exclude<SongId, 'none'>, SongDef> = {
     timbre: 'bell', drums: 'tick', bass: 'round', pad: true, arp: true,
     ambient: 'sparkle', energy: 0.5,
   },
+  orchestra: {
+    bpm: 96, root: 62, scale: [0, 2, 3, 5, 7, 10], progression: [0, 4, 3, 5],
+    timbre: 'glass', drums: 'soft', bass: 'round', pad: true, arp: false,
+    ambient: 'sparkle', energy: 0.6,
+  },
+  garden: {
+    bpm: 72, root: 67, scale: [0, 2, 4, 7, 9], progression: [0, 3, 4, 5],
+    timbre: 'flute', drums: 'none', bass: 'round', pad: true, arp: true,
+    ambient: 'jungle', energy: 0.25,
+  },
+  light: {
+    bpm: 84, root: 64, scale: [0, 2, 4, 7, 9], progression: [0, 4, 3, 5],
+    timbre: 'glass', drums: 'none', bass: 'round', pad: true, arp: false,
+    ambient: 'sparkle', energy: 0.3,
+  },
+  universe: {
+    bpm: 68, root: 60, scale: [0, 2, 4, 7, 9], progression: [0, 5, 3, 4],
+    timbre: 'bell', drums: 'none', bass: 'round', pad: true, arp: false,
+    ambient: 'nightwind', energy: 0.2,
+  },
+  sculpture: {
+    bpm: 76, root: 65, scale: [0, 2, 4, 7, 9], progression: [0, 4, 3, 5],
+    timbre: 'marimba', drums: 'soft', bass: 'round', pad: true, arp: false,
+    ambient: 'sparkle', energy: 0.3,
+  },
 };
 
 const DRUM_PATTERNS: Record<SongDef['drums'], number[][]> = {
@@ -99,6 +129,7 @@ const DRUM_PATTERNS: Record<SongDef['drums'], number[][]> = {
 };
 
 const midiToFreq = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
 export class AudioEngine {
   ctx: AudioContext | null = null;
@@ -106,6 +137,10 @@ export class AudioEngine {
   private musicBus!: GainNode;
   private sfxBus!: GainNode;
   private comp!: DynamicsCompressorNode;
+  private reverbSend!: GainNode;
+  private delaySend!: GainNode;
+  private recordDest: MediaStreamAudioDestinationNode | null = null;
+  private lastBodyAccent = 0;
   private noiseBuffer: AudioBuffer | null = null;
   private songId: SongId = 'none';
   private song: SongDef | null = null;
@@ -162,6 +197,33 @@ export class AudioEngine {
     this.sfxBus.connect(this.comp);
     this.comp.connect(this.master);
     this.master.connect(ctx.destination);
+    // shared space: a small convolution room and a soft echo
+    const convolver = ctx.createConvolver();
+    const seconds = 2.2;
+    const impulse = ctx.createBuffer(2, Math.floor(ctx.sampleRate * seconds), ctx.sampleRate);
+    for (let channel = 0; channel < 2; channel++) {
+      const data = impulse.getChannelData(channel);
+      for (let i = 0; i < data.length; i++) {
+        const p = i / data.length;
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - p, 3.2) * (channel ? 0.7 : 0.85);
+      }
+    }
+    convolver.buffer = impulse;
+    this.reverbSend = ctx.createGain();
+    this.reverbSend.gain.value = 0.16;
+    const reverbOut = ctx.createGain();
+    reverbOut.gain.value = 0.55;
+    this.musicBus.connect(this.reverbSend).connect(convolver).connect(reverbOut).connect(this.master);
+    this.delaySend = ctx.createGain();
+    this.delaySend.gain.value = 0.08;
+    const delay = ctx.createDelay(1);
+    delay.delayTime.value = 0.31;
+    const feedback = ctx.createGain();
+    feedback.gain.value = 0.24;
+    const delayOut = ctx.createGain();
+    delayOut.gain.value = 0.4;
+    this.musicBus.connect(this.delaySend).connect(delay).connect(delayOut).connect(this.master);
+    delay.connect(feedback).connect(delay);
     this.applyVolumes();
     const len = Math.floor(ctx.sampleRate * 2);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -733,6 +795,86 @@ export class AudioEngine {
     if (!this.ctx) return;
     const t = this.ctx.currentTime + 0.001;
     this.pluck(midi, t, opts.dur ?? 0.4, (opts.gain ?? 0.07) * 0.9, opts.voice ?? 'glass');
+  }
+
+  /** Public musical atoms for CREATE / EXPLORE experiences. */
+  scaleNote(degree: number, octave = 0): number {
+    const song = this.song;
+    if (!song) return 60 + degree * 2 + octave * 12;
+    const len = song.scale.length;
+    const d = ((Math.round(degree) % len) + len) % len;
+    const oct = Math.floor(Math.round(degree) / len) + octave;
+    return song.root + song.scale[d] + oct * 12;
+  }
+
+  get songRoot(): number {
+    return this.song?.root ?? 60;
+  }
+
+  get songScale(): number[] {
+    return this.song?.scale ?? [0, 2, 4, 7, 9];
+  }
+
+  playNote(midi: number, opts: { voice?: SongDef['timbre']; gain?: number; dur?: number; when?: number } = {}) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + 0.002 + (opts.when ?? 0);
+    this.pluck(midi, t, opts.dur ?? 0.45, (opts.gain ?? 0.06) * 0.85, opts.voice ?? 'glass');
+  }
+
+  playChord(midis: number[], opts: { voice?: SongDef['timbre']; gain?: number; dur?: number } = {}) {
+    if (!this.ctx) return;
+    midis.slice(0, 5).forEach((midi, i) => {
+      const t = this.ctx!.currentTime + 0.002 + i * 0.035;
+      this.pluck(midi, t, opts.dur ?? 1.1, (opts.gain ?? 0.035) * 0.85, opts.voice ?? 'bell');
+    });
+  }
+
+  drum(kind: 'kick' | 'snare' | 'hat' | 'wood' | 'taiko' | 'shaker', gain = 1) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const t = this.ctx.currentTime + 0.002;
+    if (kind === 'kick') this.kick(t, 0.12 * gain);
+    else if (kind === 'snare') this.snare(t, 0.06 * gain);
+    else if (kind === 'hat' || kind === 'shaker') this.hat(t, 0.025 * gain);
+    else if (kind === 'wood') this.wood(t, 0.05 * gain);
+    else {
+      this.kick(t, 0.14 * gain);
+      this.wood(t + 0.015, 0.06 * gain);
+    }
+  }
+
+  /** A soft, musical body accent used by the PLAY worlds. */
+  bodyAccent(height: number, energy: number, accent: 'move' | 'jump' | 'crouch' | 'arms' = 'move') {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.song) return;
+    const now = this.ctx.currentTime;
+    if (now - this.lastBodyAccent < 0.24) return;
+    this.lastBodyAccent = now;
+    const song = this.song;
+    const deg = Math.floor(clamp01(1 - height) * song.scale.length * 2);
+    const midi = this.scaleNote(deg, accent === 'crouch' ? -1 : 1);
+    if (accent === 'jump') {
+      this.drum('taiko', 0.5);
+      this.pluck(midi + 12, now + 0.002, 0.35, 0.025 + energy * 0.02, 'glass');
+    } else if (accent === 'crouch') {
+      this.bass(song.root - 24 + song.scale[deg % song.scale.length], now, 0.7, 'sub', 0.035);
+    } else if (accent === 'arms') {
+      this.playChord([midi, midi + 7, midi + 12], { voice: 'bell', gain: 0.018, dur: 0.8 });
+    } else {
+      this.pluck(midi, now + 0.002, 0.4, 0.012 + energy * 0.018, 'glass');
+    }
+  }
+
+  /** A local audio stream for parent-initiated canvas recording. */
+  getRecordingAudio(): MediaStream | null {
+    if (!this.ctx) return null;
+    if (!this.recordDest) {
+      this.recordDest = this.ctx.createMediaStreamDestination();
+      this.master.connect(this.recordDest);
+    }
+    return this.recordDest.stream;
+  }
+
+  get contextTime() {
+    return this.ctx?.currentTime ?? 0;
   }
 
   stopAll() {

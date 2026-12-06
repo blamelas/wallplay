@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MovementEngine } from '../src/vision/movement';
+import { MultiPlayerTracker } from '../src/vision/multiplayer';
 import type { Landmark, Landmarks } from '../src/vision/types';
 import { clamp, lerp, remap, damp, easeOutBack } from '../src/core/util';
 import { mulberry32, hashString } from '../src/core/rng';
@@ -138,6 +139,32 @@ describe('movement engine', () => {
     let body = m.update(null, 1 / 30);
     for (let i = 0; i < 10; i++) body = m.update(null, 1 / 30);
     expect(body.present).toBe(false);
+  });
+});
+
+describe('multiplayer identity', () => {
+  const person = (dx: number) => pose().map((lm) => ({ ...lm, x: lm.x + dx }));
+
+  it('tracks two people and keeps their identities while they cross', () => {
+    const tracker = new MultiPlayerTracker();
+    let a = person(-0.18);
+    let b = person(0.18);
+    for (let i = 0; i < 10; i++) tracker.update([a, b], 1 / 30);
+    let players = tracker.update([a, b], 1 / 30);
+    expect(players.filter((p) => p.present).length).toBe(2);
+    const id0X = players[0].x;
+    const id1X = players[1].x;
+    expect(id0X).not.toBeCloseTo(id1X, 1);
+    // move through each other over 40 frames
+    for (let i = 0; i < 40; i++) {
+      a = person(-0.18 + i * 0.009);
+      b = person(0.18 - i * 0.009);
+      players = tracker.update([a, b], 1 / 30);
+    }
+    expect(players.filter((p) => p.present).length).toBe(2);
+    // id 0 was on the left and should still be the one that moved right
+    expect(players[0].x).toBeGreaterThan(players[1].x);
+    expect(Math.abs(players[0].x - 0.5)).toBeLessThan(0.25);
   });
 });
 

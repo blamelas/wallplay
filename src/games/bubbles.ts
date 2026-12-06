@@ -5,6 +5,7 @@ import type { Game, GameHost, GameMeta } from '../game/types';
 import { GAME_META } from '../game/meta';
 import { drawBodyGlow, drawKid } from '../art/characters';
 import { drawBubble, paintSky } from '../art/scenery';
+import { drawDuoBadge, livePlayers } from './live-utils';
 
 const META = GAME_META.bubbles;
 
@@ -114,8 +115,13 @@ export class BubbleGame implements Game {
       }
       void hips;
     };
-    add(body.pose, 1);
-    if (body.second) add(body.second.pose, 0.9);
+    const stable = body.players?.filter((p) => p.present) ?? [];
+    if (stable.length) {
+      stable.forEach((p) => add(p.pose, 1));
+    } else {
+      add(body.pose, 1);
+      if (body.second) add(body.second.pose, 0.9);
+    }
     return out;
   }
 
@@ -293,6 +299,16 @@ export class BubbleGame implements Game {
     const { W, H } = host;
     // lagoon
     paintSky(ctx, W, H, [[0, '#07222F'], [0.35, '#0C3E4C'], [0.68, '#0F615F'], [1, '#0A3A3F']]);
+    const live = host.camera.active
+      ? host.camera.drawMirror(ctx, W, H, { alpha: 0.9, tint: '#0F615F', tintAlpha: 0.22, vignette: 0.38 })
+      : false;
+    if (live) {
+      ctx.save();
+      ctx.globalAlpha = 0.12;
+      ctx.fillStyle = '#07222F';
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
     // light rays
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -338,7 +354,36 @@ export class BubbleGame implements Game {
       if (b.special === 'giant') drawBubble(ctx, b.x, b.y, b.r, b.a, b.b, this.t + b.phase, 0);
     }
     // players
-    this.drawBody(ctx, host, this.currentBody);
+    if (live && this.currentBody) {
+      const players = this.currentBody.players?.filter((p) => p.present) ?? [];
+      if (players.length) {
+        for (const p of players) {
+          host.camera.drawPlayerAura(ctx, p, W, H, {
+            color: p.id === 0 ? '#B9F3E4' : '#FFD166',
+            alpha: 0.5, width: 8, sparks: true, time: this.t,
+          });
+        }
+      } else {
+        host.camera.drawBodyAura(ctx, this.currentBody.pose, W, H, { color: '#B9F3E4', alpha: 0.45, width: 8, sparks: true, time: this.t });
+      }
+      // little hand glows over live video
+      const hands = this.currentBody.players?.length
+        ? this.currentBody.players.flatMap((p) => [p.hands.left, p.hands.right])
+        : [this.currentBody.hands.left, this.currentBody.hands.right];
+      for (const [i, h] of hands.entries()) {
+        ctx.save();
+        const col = i % 2 ? '#FFD166' : '#B9F3E4';
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(h.x * W, h.y * H, 8 + Math.sin(this.t * 4 + i) * 2, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+    } else {
+      this.drawBody(ctx, host, this.currentBody);
+    }
     // bubbles (front)
     for (const b of this.bubbles) {
       if (b.special !== 'giant') drawBubble(ctx, b.x, b.y, b.r, b.a, b.b, this.t + b.phase, 0);
@@ -360,6 +405,8 @@ export class BubbleGame implements Game {
         ctx.restore();
       }
     }
+    drawDuoBadge(ctx, W, H, livePlayers(host), this.t, 0.115);
+
     // pop flash
     if (this.popFlash > 0) {
       ctx.save();

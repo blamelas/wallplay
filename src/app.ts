@@ -5,6 +5,7 @@ import { Camera, CameraError } from './vision/camera';
 import { PoseTracker } from './vision/pose';
 import { MovementEngine } from './vision/movement';
 import { DemoInput } from './vision/sim';
+import { MultiPlayerTracker, livePlayerFromBody } from './vision/multiplayer';
 import type { BodyState, Landmarks } from './vision/types';
 import { emptyBody } from './vision/types';
 import {
@@ -13,18 +14,19 @@ import {
 } from './core/storage';
 import { GameSession } from './game/session';
 import { GAME_META, GAME_ORDER } from './game/meta';
-import type { GameId, GameResult, HudModel } from './game/types';
+import type { GameCategory, GameId, GameResult, HudModel } from './game/types';
 import { AttractScene } from './ui/attract';
 import { renderCardArt } from './art/cards';
 import {
   homeScreen, welcomeScreen, safetyScreen, setupScreen, hudHTML, countdownHTML,
-  pauseHTML, lostHTML, resultsHTML, breakHTML, parentSheet, type SetupState,
+  pauseHTML, lostHTML, resultsHTML, breakHTML, parentSheet, recordingHTML, type SetupState,
 } from './ui/screens';
 import { icons, moveIcon } from './art/icons';
 import { clamp, damp } from './core/util';
+import { Recorder } from './core/recording';
 
 type ScreenName = 'welcome' | 'home' | 'safety' | 'setup' | 'game' | 'break';
-type Overlay = 'none' | 'countdown' | 'pause' | 'lost' | 'results';
+type Overlay = 'none' | 'countdown' | 'pause' | 'lost' | 'results' | 'recording';
 type SourceMode = 'none' | 'camera' | 'demo';
 type CheckKey = 'jump' | 'duck' | 'lean' | 'arms';
 
@@ -38,7 +40,9 @@ export class App {
   private camera: Camera;
   private tracker: PoseTracker | null = null;
   private movement = new MovementEngine();
+  private multiPlayer = new MultiPlayerTracker();
   private demo = new DemoInput();
+  private lastPoses: Landmarks[] = [];
   private settings: Settings;
   private progress: Progress;
 
@@ -51,6 +55,7 @@ export class App {
   private session: GameSession | null = null;
   private selectedGameId: GameId | null = null;
   private pendingGameId: GameId | null = null;
+  private homeCategory: GameCategory = 'play';
 
   private inputMode: SourceMode = 'none';
   private trackerReady = false;
@@ -86,6 +91,11 @@ export class App {
 
   private holdStart = 0;
   private holdTimer = 0;
+  private recorder = new Recorder();
+  private recordingTimer = 0;
+  private recordingTicker = 0;
+  private recordingUrl: string | null = null;
+  private recordingSeconds = 20;
   private wakeLock: WakeLockSentinel | null = null;
 
   private lastFrame = 0;
@@ -179,6 +189,7 @@ export class App {
   }
 
   private goHome() {
+    this.abortRecording();
     if (this.session) {
       this.session.dispose();
       this.session = null;
@@ -197,6 +208,7 @@ export class App {
       settings: this.settings,
       cameraReady: this.inputMode === 'camera' && this.trackerReady && this.camera.active,
       demo: this.inputMode === 'demo',
+      category: this.homeCategory,
     });
     this.paintCards();
     this.fx.clear();
@@ -370,6 +382,8 @@ export class App {
       this.lastSecond = null;
       this.movement.calibration = null;
       this.movement.reset();
+      this.multiPlayer.reset();
+      this.lastPoses = [];
       this.calibReady = false;
       this.calibActive = true;
       this.movement.beginCalibration();
@@ -461,6 +475,7 @@ export class App {
   }
 
   private startSession() {
+    this.abortRecording();
     const id = this.selectedGameId;
     if (!id) return;
     if (this.inputMode === 'camera' && (!this.trackerReady || !this.camera.active)) {
@@ -502,6 +517,7 @@ export class App {
         onPause: (open, reason) => this.onPause(open, reason),
         onEnd: (r) => this.onSessionEnd(r),
       },
+      this.camera,
     );
     void this.requestWakeLock();
     void this.audio.unlock();
@@ -572,6 +588,7 @@ export class App {
     if (this.screen !== 'game') return;
     if (open) {
       if (reason === 'lost') {
+        this.abortRecording();
         this.overlay = 'lost';
         this.ui.innerHTML = lostHTML(true);
         this.demo.active = false;
@@ -592,11 +609,16 @@ export class App {
   }
 
   private pauseGame() {
-    if (!this.session || this.session.phase !== 'playing') return;
+    if (!this.session || (this.session.phase !== 'playing' && this.session.phase !== 'intro')) return;
+    if (this.recorder.active) {
+      void this.finishRecording();
+      return;
+    }
     this.session.pause();
   }
 
   private onSessionEnd(result: GameResult) {
+    this.abortRecording();
     this.releaseWakeLock();
     this.demo.active = false;
     this.lastResult = result;
@@ -607,9 +629,10 @@ export class App {
     const prev = this.progress.games[result.meta.id] ?? { best: 0, stars: 0, plays: 0 };
     const firstPlay = prev.plays === 0;
     const isBest = result.score > prev.best;
+    const openEnded = result.meta.openEnded === true;
     this.progress.games[result.meta.id] = {
-      best: Math.max(prev.best, result.score),
-      stars: Math.max(prev.stars, result.stars),
+      best: openEnded ? prev.best : Math.max(prev.best, result.score),
+      stars: openEnded ? prev.stars : Math.max(prev.stars, result.stars),
       plays: prev.plays + 1,
     };
     this.progress.totalPlays++;
@@ -618,7 +641,7 @@ export class App {
     this.totalPlay += result.duration;
     const cap = this.settings.sessionMinutes * 60;
     this.resultTimeUp = cap > 0 && this.totalPlay >= cap && !this.breakShown;
-    if ((result.meta.id === 'paint')) {
+    if (result.meta.id === 'paint' || result.meta.id === 'light') {
       const game = this.session?.game as unknown as { getArtwork?: () => string };
       if (game?.getArtwork) {
         try {
@@ -628,9 +651,10 @@ export class App {
         }
       }
     }
-    const title = result.stars >= 3 ? 'MAGNIFICENT!' : result.stars === 2 ? 'BRILLIANT!' : result.stars === 1 ? 'WONDERFUL!' : 'LOVELY PLAY!';
-    const reasonText = result.reason === 'complete' ? 'WORLD COMPLETE' : result.reason === 'time' ? 'GOOD LONG PLAY' : 'GOOD PLAY';
+    const title = openEnded ? 'WHAT A SESSION!' : result.stars >= 3 ? 'MAGNIFICENT!' : result.stars === 2 ? 'BRILLIANT!' : result.stars === 1 ? 'WONDERFUL!' : 'LOVELY PLAY!';
+    const reasonText = openEnded ? 'OPEN PLAY' : result.reason === 'complete' ? 'WORLD COMPLETE' : result.reason === 'time' ? 'GOOD LONG PLAY' : 'GOOD PLAY';
     const kicker = `${result.meta.title.toUpperCase()} · ${reasonText}`;
+    const mins = Math.max(1, Math.round(result.duration / 60));
     this.ui.innerHTML = resultsHTML({
       title,
       kicker,
@@ -639,8 +663,10 @@ export class App {
       scoreLabel: result.meta.scoreLabel,
       bestText: firstPlay ? 'A brand new adventure!' : isBest ? 'New personal best!' : `Best so far: ${Math.max(prev.best, result.score).toLocaleString('en-US')}`,
       gameId: result.meta.id,
-      canSaveArt: result.meta.id === 'paint' && this.settings.allowArtworkDownload && !!this.artworkData,
+      canSaveArt: (result.meta.id === 'paint' || result.meta.id === 'light') && this.settings.allowArtworkDownload && !!this.artworkData,
       timeUp: this.resultTimeUp,
+      openEnded,
+      durationText: `You played for ${mins} minute${mins === 1 ? '' : 's'} — every movement mattered.`,
     });
     const meta = result.meta;
     this.fx.burst(this.stage.W * 0.5, this.stage.H * 0.38, {
@@ -672,6 +698,7 @@ export class App {
   }
 
   private showBreak() {
+    this.abortRecording();
     this.breakShown = true;
     if (this.session) {
       this.session.dispose();
@@ -702,6 +729,101 @@ export class App {
     }
     this.releaseWakeLock();
     this.goHome();
+  }
+
+  private startRecording() {
+    if (!this.session || this.screen !== 'game') return;
+    if (!Recorder.supported()) {
+      this.toast('This browser cannot record locally');
+      return;
+    }
+    if (this.recorder.active) return;
+    void this.audio.unlock();
+    if (this.session.phase === 'paused') {
+      this.session.resume();
+    } else if (this.session.phase !== 'playing') {
+      return;
+    }
+    this.ui.innerHTML = '';
+    this.overlay = 'none';
+    this.hud.classList.remove('in-pause');
+    const ok = this.recorder.start(this.stage.canvas, this.audio);
+    if (!ok) {
+      this.toast('Recording could not start');
+      return;
+    }
+    if (this.recordingUrl) {
+      URL.revokeObjectURL(this.recordingUrl);
+      this.recordingUrl = null;
+    }
+    this.recordingSeconds = 20;
+    this.hud.insertAdjacentHTML(
+      'beforeend',
+      `<div class="rec-pill" id="rec-pill"><span class="rec-dot"></span><span id="rec-time">20s · recording locally</span></div>`,
+    );
+    this.recordingTicker = window.setInterval(() => this.updateRecordingPill(), 200);
+    this.recordingTimer = window.setTimeout(() => { void this.finishRecording(); }, 20_000);
+    this.audio.sfx('start');
+    this.toast('Recording for 20 seconds — local only');
+  }
+
+  private updateRecordingPill() {
+    const el = document.getElementById('rec-time');
+    if (!el) return;
+    const remaining = Math.max(0, 20 - this.recorder.elapsed);
+    el.textContent = `${remaining.toFixed(0)}s · recording locally`;
+  }
+
+  private async finishRecording() {
+    if (!this.recorder.active) return;
+    const seconds = Math.max(1, Math.round(this.recorder.elapsed));
+    window.clearTimeout(this.recordingTimer);
+    window.clearInterval(this.recordingTicker);
+    document.getElementById('rec-pill')?.remove();
+    const blob = await this.recorder.stop();
+    if (!blob) {
+      this.toast('No clip was captured');
+      return;
+    }
+    this.recordingSeconds = seconds;
+    this.recordingUrl = URL.createObjectURL(blob);
+    if (this.session && this.session.phase === 'playing') this.session.pause();
+    this.overlay = 'recording';
+    this.ui.innerHTML = recordingHTML(this.recordingUrl, seconds);
+    this.hud.classList.add('in-pause');
+    this.audio.sfx('sparkle');
+  }
+
+  private downloadRecording() {
+    if (!this.recordingUrl) return;
+    const a = document.createElement('a');
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    a.href = this.recordingUrl;
+    a.download = `wallplay-moment-${stamp}.webm`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    this.toast('Clip saved to your downloads');
+  }
+
+  private closeRecording() {
+    if (this.recordingUrl) URL.revokeObjectURL(this.recordingUrl);
+    this.recordingUrl = null;
+    this.ui.innerHTML = '';
+    this.hud.classList.remove('in-pause');
+    this.overlay = 'none';
+    if (this.session && this.session.phase === 'paused') this.session.resume();
+  }
+
+  private abortRecording() {
+    if (this.recordingTimer) window.clearTimeout(this.recordingTimer);
+    if (this.recordingTicker) window.clearInterval(this.recordingTicker);
+    this.recordingTimer = 0;
+    this.recordingTicker = 0;
+    document.getElementById('rec-pill')?.remove();
+    if (this.recorder.active) void this.recorder.stop();
+    if (this.recordingUrl) URL.revokeObjectURL(this.recordingUrl);
+    this.recordingUrl = null;
   }
 
   private switchToDemo() {
@@ -798,7 +920,7 @@ export class App {
     saveSettings(this.settings);
   }
 
-  private toggleSetting(name: 'muted' | 'reducedMotion' | 'allowArtworkDownload', el: HTMLElement) {
+  private toggleSetting(name: 'muted' | 'reducedMotion' | 'allowArtworkDownload' | 'liveCamera', el: HTMLElement) {
     this.settings[name] = !this.settings[name];
     el.classList.toggle('on', this.settings[name]);
     el.setAttribute('aria-pressed', String(this.settings[name]));
@@ -812,6 +934,9 @@ export class App {
     }
     if (name === 'allowArtworkDownload') {
       this.toast(this.settings.allowArtworkDownload ? 'Artwork downloads allowed' : 'Artwork downloads blocked');
+    }
+    if (name === 'liveCamera') {
+      this.toast(this.settings.liveCamera ? 'Live player on' : 'Live player hidden — illustrated world');
     }
     this.applySettings();
   }
@@ -905,6 +1030,12 @@ export class App {
       case 'play':
         if (target.dataset.game) this.requestPlay(target.dataset.game as GameId);
         break;
+      case 'category':
+        if (target.dataset.category) {
+          this.homeCategory = target.dataset.category as GameCategory;
+          this.goHome();
+        }
+        break;
       case 'parents': {
         e.stopPropagation();
         this.openParentSheet();
@@ -953,6 +1084,7 @@ export class App {
         this.session?.resume();
         break;
       case 'restart':
+        this.abortRecording();
         if (this.session) {
           const id = this.session.meta.id;
           this.session.dispose();
@@ -964,7 +1096,17 @@ export class App {
         }
         break;
       case 'stop-game':
+        this.abortRecording();
         this.stopGameAndHome();
+        break;
+      case 'record-start':
+        this.startRecording();
+        break;
+      case 'record-download':
+        this.downloadRecording();
+        break;
+      case 'record-close':
+        this.closeRecording();
         break;
       case 'use-demo-midgame':
         this.switchToDemo();
@@ -1000,6 +1142,9 @@ export class App {
         break;
       case 'toggle-artwork':
         this.toggleSetting('allowArtworkDownload', target);
+        break;
+      case 'toggle-live-camera':
+        this.toggleSetting('liveCamera', target);
         break;
       case 'camera-setup':
         this.cameraSetupFromParents();
@@ -1042,6 +1187,10 @@ export class App {
     }
     if (typing) return;
     if (e.key === 'Escape') {
+      if (this.overlay === 'recording') {
+        this.closeRecording();
+        return;
+      }
       if (this.parentOpen) {
         this.closeParentSheet();
       } else if (this.screen === 'game' && this.session) {
@@ -1087,7 +1236,7 @@ export class App {
     this.attract.pointer.x = e.clientX / Math.max(1, window.innerWidth);
     this.attract.pointer.y = e.clientY / Math.max(1, window.innerHeight);
     const target = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-action="hold-pause"]');
-    if (!target || !this.session || this.session.phase !== 'playing') return;
+    if (!target || !this.session || (this.session.phase !== 'playing' && this.session.phase !== 'intro')) return;
     this.holdStart = performance.now();
     const ring = document.getElementById('pause-ring');
     window.clearInterval(this.holdTimerId);
@@ -1286,7 +1435,9 @@ export class App {
     this.demo.active = inGame && !!this.session && (this.session.phase === 'playing' || this.session.phase === 'intro') && this.inputMode === 'demo';
     if (this.inputMode === 'demo') {
       this.body = this.demo.update(dt);
+      this.body.players = [livePlayerFromBody(this.body)];
       this.lastPrimary = null;
+      this.session?.setVisionMasks([]);
       return;
     }
     if (this.inputMode === 'camera' && this.trackerReady && this.tracker && this.camera.active) {
@@ -1296,9 +1447,12 @@ export class App {
         const res = this.tracker.detect(this.camera.video, now);
         this.lastPrimary = res.primary;
         this.lastSecond = res.second;
+        this.lastPoses = res.poses;
+        this.session?.setVisionMasks(res.masks);
         this.camera.sampleStats(now);
       }
       this.body = this.movement.update(this.lastPrimary, dt, this.lastSecond);
+      this.body.players = this.multiPlayer.update(this.lastPoses, dt);
       if (inSetup) this.updateSetupChipsLight();
       return;
     }
@@ -1330,7 +1484,7 @@ export class App {
     cursor.style.left = `${x}px`;
     cursor.style.top = `${y}px`;
     const el = document.elementFromPoint(x, y) as HTMLElement | null;
-    const card = el?.closest<HTMLElement>('.card[data-action="play"]') ?? null;
+    const card = el?.closest<HTMLElement>('[data-action="play"], [data-action="category"]') ?? null;
     if (card) {
       const key = card.dataset.game ?? '';
       if (key !== this.dwellKey) {
@@ -1353,7 +1507,7 @@ export class App {
 
   private clearDwell() {
     if (this.cursorTarget) this.cursorTarget.classList.remove('dwell');
-    this.ui.querySelectorAll<HTMLElement>('.card.dwell').forEach((c) => c.classList.remove('dwell'));
+    this.ui.querySelectorAll<HTMLElement>('.card.dwell, .cat-tab.dwell').forEach((c) => c.classList.remove('dwell'));
     this.cursorTarget = null;
     this.dwell = 0;
     this.dwellKey = '';
@@ -1483,6 +1637,13 @@ export class App {
     this.selectedGameId = id;
     this.demo.reset();
     this.startSession();
+  }
+
+  debugStartCameraGame(id: GameId) {
+    if (this.inputMode !== 'camera' || !this.trackerReady || !this.camera.active) return false;
+    this.selectedGameId = id;
+    this.startSession();
+    return true;
   }
 
   debugSkipIntro() {

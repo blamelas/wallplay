@@ -93,3 +93,27 @@ Large-screen media rules scale cards, type, HUD, sheets and modals at ≥2000 px
 - Safari/Firefox were not exercised in this run (Chrome only), though the code uses standard APIs with WebGL/WASM fallbacks.
 - The home body cursor was exercised with a rotated pose feed: one hand is detected as a point, the cursor appears at the wrist, the Sky Hero card gains its dwell outline, and after 1.15 s the card activates the safety/play flow.
 - Audio was verified running (AudioContext state, no errors) but not auditioned on room speakers/projector.
+
+---
+
+# Expansion testing (version 2)
+
+## New automated passes
+
+- **Precise live cut-outs**: with MediaPipe segmentation masks read on CPU, the player background is removed and the child appears inside Lava, Grumble, Sky, Jungle, Dance and Ninja. The fallback joint mask was exercised by disabling mask usage.
+- **Live mirror**: Bubble Storm, Magic Paint, Body Orchestra, Music Garden, Light Studio, Generative Universe and Living Sculpture were exercised against the fake webcam in full-screen mirror mode, including colour grades and body outlines.
+- **Two players**: a composite two-person webcam feed produced two detected poses, two stable `body.players` slots, role labels in Body Orchestra and shared visuals in Garden, Universe, Sculpture and Light.
+- **Live player toggle**: Parents' corner hides/restores live projection mid-session; games fall back to illustrated characters and back without errors.
+- **Movement to music**: LiveMusic note events, chords, drums and the PLAY body-accent layer ran without errors or runaway audio scheduling; CPU inference with masks held ~45–51 fps at 720p in this environment.
+- **Recording**: pause → Record a 20s moment → clip preview → WebM download. The clip includes canvas video and the sound mix; closing without download revokes the local URL.
+- **Open-ended results**: score-free “What a session!” panel with duration, play again and another world.
+- **Categories**: PLAY 8, CREATE 3, EXPLORE 2 at 720p, 1080p, 1440p, 4K, 4:3 and ultrawide; large screen rules reviewed.
+- **Offline**: rebuilt service worker precaches hashed JS/CSS + model/wasm; offline still-image camera start and offline navigation verified.
+- **Production**: CSP, CPU wasm, segmentation masks, camera permission and service worker verified after deployment; no external runtime requests or console errors.
+
+## Deliberate limitations after the audit
+
+- The two-person feed was a composite of the same adult pose test image; child-to-child identity, height difference, occlusion and crossing were code-exercised with unit tests (stable slots through a gradual crossing) but not physically filmed.
+- Segmentation masks are read on CPU; GPU readback was found unreliable in this environment, so CPU is the default and GPU is a fallback. The precise cut-out is used only when the mask passes a coverage sanity check.
+- Recording was tested headless; room-speaker audio quality was not auditioned.
+- Physical projector overscan, lighting and acoustics still need a real room check.

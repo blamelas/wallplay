@@ -2,14 +2,19 @@
 
 **The room is the game.**
 
-WALLPLAY turns a webcam and a projected wall into a whole-body playground for children aged 3–10. Jump over lava, run from a cuddly monster, fly with your arms, pop a lagoon of bubbles, copy a dancing star, paint with your hands and train with a ninja owl. Every input is physical. Every frame is local. Nothing is uploaded.
+WALLPLAY turns a webcam and a projected wall into a physical, musical and visual playground for children aged 3–10. Jump over lava, run from a cuddly monster, fly with your arms, pop a lagoon of bubbles, copy a dancing star, paint with your hands, train with a ninja owl — or step into the open studios and let movement become music, light and living worlds. Every input is physical. Every frame is local. Nothing is uploaded.
 
 - **Free and open source** (MIT), no accounts, ads, analytics, chat, leaderboards or paid APIs.
 - **Local computer vision** using MediaPipe Tasks Vision + Pose Landmarker (Apache-2.0), bundled with the app.
 - **Original art and audio** generated procedurally with Canvas 2D and Web Audio. No stock art, emoji graphics or sample packs.
-- **Offline-first PWA** — the app, fonts, model and wasm runtime cache after the first visit.
+- **Offline-first PWA** — the app, fonts, models, wasm, hashed bundles and pages cache after one successful visit.
 - **Projection-first** — a 900-unit logical stage scales from 720p to 4K and unusual aspect ratios.
-- **8 complete games**, shared movement detector, shared game engine, shared particles, audio and HUD.
+- **Three kinds of experience** — PLAY (8 games), CREATE (3 open studios) and EXPLORE (2 generative worlds).
+- **The live camera is part of the world** — precise player cut-outs and full-screen mirror playgrounds, with a parent switch to hide them.
+- **Movement becomes music** — quantised, scale-safe notes, chords and percussion driven by the body, in the studios and as a subtle layer in every PLAY world.
+- **Local two-player collaboration** — stable player slots, duet roles, joint visual compositions, no accounts or servers.
+- **A local recording studio** — a grown-up can capture a 20-second audiovisual moment, preview it and download it; nothing is uploaded or stored automatically.
+- **8 complete games**, shared movement detector, game engine, particles, audio and HUD.
 
 ![WALLPLAY home](docs/screenshots/home.png)
 
@@ -24,7 +29,24 @@ WALLPLAY turns a webcam and a projected wall into a whole-body playground for ch
 </tr>
 </table>
 
-_More stills: [sky](docs/screenshots/sky.png), [Magic Paint](docs/screenshots/paint.png), [results](docs/screenshots/results.png), [Parents' corner](docs/screenshots/parents.png)._
+**CREATE & EXPLORE**
+
+<table>
+<tr>
+<td><img src="docs/screenshots/home-create.png" alt="Create studios" /></td>
+<td><img src="docs/screenshots/garden.png" alt="Music Garden" /></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/orchestra.png" alt="Body Orchestra" /></td>
+<td><img src="docs/screenshots/universe.png" alt="Generative Universe" /></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/light.png" alt="Light Studio" /></td>
+<td><img src="docs/screenshots/sculpture.png" alt="Living Sculpture" /></td>
+</tr>
+</table>
+
+_More stills: [PLAY home](docs/screenshots/home.png), [EXPLORE home](docs/screenshots/home-explore.png), [sky](docs/screenshots/sky.png), [Magic Paint](docs/screenshots/paint.png), [results](docs/screenshots/results.png), [Parents' corner](docs/screenshots/parents.png)._
 
 ## Play
 
@@ -45,7 +67,15 @@ A recent Chrome, Edge, Firefox or Safari with WebGL/WebAssembly, a webcam and a 
 4. Stand tall for two seconds, then try a jump, crouch, lean and arms-up.
 5. A grown-up can hold the pause button (top-right) or press `Esc` at any time.
 
-## Games
+## Experience categories
+
+| Category | What it is | Experiences |
+|---|---|---|
+| **PLAY** | movement challenges with a beginning, objective and celebration | Lava Leaper, Grumble Chase, Sky Hero, Jungle Trek, Bubble Storm, Dance Lab, Magic Paint, Ninja Night |
+| **CREATE** | open instruments and studios; no score, no fail | Body Orchestra, Music Garden, Light Studio |
+| **EXPLORE** | immersive generative environments with no objective | Generative Universe, Living Sculpture |
+
+## PLAY games
 
 | # | World | Physical verbs |
 |---|-------|----------------|
@@ -60,13 +90,63 @@ A recent Chrome, Edge, Firefox or Safari with WebGL/WebAssembly, a webcam and a 
 
 Each game has its own illustrated environment, palette, music, ambience, sound palette, HUD and end celebration. There are no lives or game-over states: misses produce a giggle, a soft sound and a way back in.
 
+## CREATE studios
+
+| World | What happens |
+|---|---|
+| **Body Orchestra** | Height picks pitch, arm activity drives melody and rhythm, jumps become accents, a wide pose opens a chord. One child can conduct the whole band; a second child becomes the rhythm section. |
+| **Music Garden** | Walk up to musical flowers to wake their notes; jump to scatter seeds of sound; stretch to grow chords. Two people can grow the garden together. |
+| **Light Studio** | The live mirror becomes luminous canvas. Hands and feet paint neon ribbons; jumping blooms flowers; open arms make a rainbow bridge. Save the artwork locally with adult consent. |
+
+## EXPLORE worlds
+
+- **Generative Universe** — movement grows stars, jumps make supernovas, arms leave constellation trails; two bodies share one sky.
+- **Living Sculpture** — a soft symmetrical creature grows above the players; open arms bloom its petals, leans bend it, jumps send a pulse through it, and two players become a duet.
+
+## Live camera modes
+
+Every experience chooses the presentation that suits it:
+
+- **In-world cut-out (MODE A+)** — the camera background is removed with MediaPipe’s segmentation mask (CPU) and the live child is placed inside the illustrated world as the character. Used in Lava, Grumble, Sky, Jungle, Dance and Ninja. If segmentation is unavailable, a tracked-joint silhouette is used as a reliable fallback.
+- **Live player playground (MODE B)** — the full mirrored camera becomes the stage, with game graphics and light layers over it. Used in Bubble Storm, Magic Paint, the CREATE studios and EXPLORE worlds.
+- **Illustrated world** — when the camera is hidden or absent, a drawn character takes over. A parent can switch **Live player** off in the Parents' corner at any time.
+
+The live compositor is shared by all experiences (`src/vision/visuals.ts`), so camera capture, mirroring, cover-fitting, precise masks and glowing tracked outlines behave consistently.
+
+## Movement becomes music
+
+The CREATE studios use a shared body-to-music engine:
+
+- eighth-note quantisation, current key/scale, gentle event cooldowns
+- melody from body height, rhythm from the second player, chords from open arms
+- jumps as taiko accents, crouches as bass, reaches as bell notes
+- motion stored as energy for layers and visuals
+- no random noise: every note belongs to the current song
+
+Even the PLAY worlds receive a quiet body-music layer: jumps, crouches, arm-open chords and motion notes that use the world's current scale. It is mixed below the soundtrack.
+
+## Multiplayer
+
+- MediaPipe returns two poses; a `MultiPlayerTracker` keeps stable identities by proximity, handles lost players for a short grace period, and derives per-player height, motion, jump, crouch, reach and lean.
+- Stable roles in Body Orchestra (melody / rhythm), Music Garden, Generative Universe, Living Sculpture and Light Studio.
+- Bubble Storm shares its colliders between both players; Dance Lab puts a second live dancer on stage.
+- No external services — all local and offline.
+
+## Recording & keepsakes
+
+- Pause → **Record a 20s moment**. The clip captures the composited stage (including the camera) and the live sound mix with `canvas.captureStream` + `MediaRecorder`.
+- Preview it in a local panel, download it as `.webm`, or discard it. Nothing is uploaded and nothing is stored automatically.
+- Magic Paint and Light Studio also export a still artwork PNG. Artwork download is off until an adult enables it.
+
 ## How it works
 
-### Input
+### Input & camera
 
 - `src/vision/camera.ts` — local `getUserMedia`, lighting sampling, mirrored preview, skeleton overlay, disconnect handling.
-- `src/vision/pose.ts` — MediaPipe Pose Landmarker in `VIDEO` mode, two poses, GPU with CPU fallback. Strictly monotonic timestamps.
-- `src/vision/movement.ts` — calibration + temporal smoothing + jump/land, crouch, lean, arms-up/wide, reach, running cadence, motion energy, secondary player.
+- `src/vision/pose.ts` — MediaPipe Pose Landmarker in `VIDEO` mode, two poses, CPU inference with masks (GPU fallback). Strictly monotonic timestamps.
+- `src/vision/movement.ts` — calibration + temporal smoothing + jump/land, crouch, lean, arms-up/wide, reach, running cadence, motion energy.
+- `src/vision/multiplayer.ts` — stable two-player slots, identity matching, per-player movement summaries.
+- `src/vision/visuals.ts` — the shared live compositor: mirror, graded video, segmentation cut-outs, joint-silhouette fallback, glowing body outlines.
 - `src/vision/sim.ts` — explicitly labelled keyboard/mouse demo source. Never presented as tracking.
 
 Movement is measured relative to a two-second standing calibration, with forgiving thresholds and hysteresis. Duplicate camera frames are ignored; when tracking is lost the session pauses and auto-resumes when the child returns.
@@ -81,7 +161,7 @@ A single canvas with a 900-unit logical height; width expands with any viewport 
 
 ### Audio
 
-A small WebAudio score engine with per-world songs (tempo, scale, chords, bass, pads, arpeggios, drums, ambience), a look-ahead scheduler, synthesised instruments and dozens of original sound effects. Master/music/effects buses run through a compressor; volume changes are ramped. Bubbles play a pentatonic melody as they pop.
+A WebAudio score engine with per-world songs (tempo, scale, chords, bass, pads, arpeggios, drums, ambience), a look-ahead scheduler, synthesised instruments, a shared convolution room and soft echo, and dozens of original sound effects. Movement-to-music uses the current song's scale, quantised eighth notes and cooldowns. Master/music/effects buses run through a compressor; volume changes are ramped. Bubbles play a pentatonic melody as they pop.
 
 ### Difficulty and accessibility
 
@@ -120,14 +200,14 @@ Bundled locally in `public/models` and `public/wasm`:
 - `pose_landmarker_full.task` (sharper; parent setting)
 - MediaPipe wasm loader + binary (Apache-2.0)
 
-After the first visit the model/wasm are warmed and cached by the service worker; camera play works offline.
+Pose runs on CPU/WASM so segmentation masks are read back reliably; GPU is a fallback. After the first visit the build injects the hashed JS/CSS into the service-worker precache and the model/wasm are cached, so camera play works offline.
 
 ### Tests
 
-- Unit tests: movement calibration, jump/crouch/arms/lean, math, scoring, RNG.
-- Browser smoke: startup, eight cards, safety, camera setup, calibration, demo flow, all eight games to completion, results, save artwork, pause, parent sheet, break, fullscreen, camera denial, tracking loss/recovery, mid-game demo fallback, offline reload, resolutions 720p→4K.
-- Vision: the MediaPipe pose test image (`tests/fixtures/pose.jpg`, Apache-2.0) is sent through the real model in the browser; both Lite and Full models return 33 landmarks and movement maps to `armsWide`.
-- Camera video is simulated with a fake webcam Y4M built from that test image for the tracking-loss and calibration runs. Physical webcam/projector hardware was not available in the build environment; that limitation is stated in the final report.
+- Unit tests: movement calibration, jump/crouch/arms/lean/reach/running, stable two-player identity through a crossing, math, scoring, RNG.
+- Browser smoke: startup, categories, all 13 cards, safety, camera setup, calibration, demo flow, all PLAY games to completion, open-ended CREATE/EXPLORE sessions, results, save artwork, pause, parent sheet, live-camera toggle, break, fullscreen, camera denial, tracking loss/recovery, mid-game demo fallback, local recording/preview/download, offline reload, resolutions 720p→4K.
+- Vision: the MediaPipe pose test image (`tests/fixtures/pose.jpg`, Apache-2.0) is sent through the real model in the browser; both Lite and Full models return 33 landmarks, segmentation masks and movement mapping. A composite two-person feed verifies two stable player slots.
+- Camera video is simulated with a fake webcam Y4M built from that test image for the tracking-loss, precise-cut-out, two-player and calibration runs. Physical webcam/projector hardware was not available in the build environment; that limitation is stated in the final report.
 
 See [`docs/DESIGN.md`](docs/DESIGN.md), [`docs/TESTING.md`](docs/TESTING.md) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
@@ -141,13 +221,13 @@ See [`docs/DESIGN.md`](docs/DESIGN.md), [`docs/TESTING.md`](docs/TESTING.md) and
 │  ├─ app.ts                  screens, camera lifecycle, settings, sessions
 │  ├─ style.css               design system + responsive/large-screen rules
 │  ├─ core/                   math, rng, storage
-│  ├─ audio/audio.ts          procedural music + SFX
-│  ├─ vision/                 camera, MediaPipe, movement, demo input
+│  ├─ audio/audio.ts          procedural music, SFX, room/echo, music atoms
+│  ├─ vision/                 camera, MediaPipe, movement, multiplayer, live compositor, demo input
 │  ├─ render/                 stage, particle pool
 │  ├─ art/                    icons, characters, scenery, card art
 │  ├─ ui/                     screen templates, attract scene
-│  ├─ game/                   engine, types, metadata, registry
-│  └─ games/                  eight games
+│  ├─ game/                   engine, types, categories, registry
+│  └─ games/                  eight PLAY games + five CREATE/EXPLORE experiences
 ├─ public/
 │  ├─ models/                 local pose models
 │  ├─ wasm/                   local MediaPipe runtime
@@ -171,7 +251,9 @@ Runtime: original WALLPLAY code (MIT), MediaPipe Tasks Vision and pose models (A
 
 - Real physical webcam + projector testing was not possible in this environment. The full pipeline was exercised with a synthetic webcam feed built from MediaPipe's Apache-2.0 pose test image, including calibration, arms-wide detection, tracking loss and recovery.
 - Extreme poses, very low light and distant full-body setups can reduce tracking. The games are tuned to stay playable; the setup screen guides positioning.
-- Co-op pose detection is available in the input layer (two poses) and used by Bubble Storm's glow body; all games remain single-player-first.
+- Semantic segmentation is used for precise cut-outs where the CPU mask is readable; if it is not, the compositor falls back to a tracked-joint silhouette. This is intentionally not described as perfect background removal.
+- Two-player tracking is stable for normal play but can swap roles in extreme crossing/occlusion; the OPEN studios keep a short grace period and re-acquire by proximity.
+- All PLAY games remain single-player-first; co-op is strongest in Bubble Storm, Dance's second dancer and the CREATE/EXPLORE studios.
 - Portrait phones are supported (scrollable home, stacked setup) but the experience is designed for a 16:9 wall.
 - Full-screen behavior and camera permissions are browser-controlled; Safari may require a direct tap before camera start.
 

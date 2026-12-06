@@ -19,6 +19,7 @@ export class PaintGame implements Game {
   private duration = 90;
   private art!: HTMLCanvasElement;
   private actx!: CanvasRenderingContext2D;
+  private paper!: HTMLCanvasElement;
   private res = 2;
   private prev: Partial<Record<'lh' | 'rh' | 'lf' | 'rf', { x: number; y: number }>> = {};
   private colorShift = 0;
@@ -49,12 +50,18 @@ export class PaintGame implements Game {
     const W = host.W;
     const H = host.H;
     this.res = Math.min(2, 2800 / W);
+    const pw = Math.round(W * this.res);
+    const ph = Math.round(H * this.res);
     const c = document.createElement('canvas');
-    c.width = Math.round(W * this.res);
-    c.height = Math.round(H * this.res);
+    c.width = pw;
+    c.height = ph;
     const ctx = c.getContext('2d')!;
-    this.art = c;
-    this.actx = ctx;
+    this.paper = c;
+    const art = document.createElement('canvas');
+    art.width = pw;
+    art.height = ph;
+    this.art = art;
+    this.actx = art.getContext('2d')!;
     const sx = this.res;
     // warm paper
     const g = ctx.createLinearGradient(0, 0, W * sx, H * sx);
@@ -331,10 +338,22 @@ export class PaintGame implements Game {
   render(ctx: CanvasRenderingContext2D, host: GameHost) {
     const { W, H } = host;
     paintSky(ctx, W, H, [[0, '#F9EAD0'], [1, '#F3DEBC']]);
+    const live = host.camera.active
+      ? host.camera.drawMirror(ctx, W, H, { alpha: 0.94, tint: '#FFF0D0', tintAlpha: 0.22, vignette: 0.14, soft: 0.02 })
+      : false;
+    if (live) {
+      // the live image becomes the canvas; paper only whispers over it
+      ctx.save();
+      ctx.globalAlpha = 0.16;
+      ctx.drawImage(this.paper, 0, 0, W, H);
+      ctx.restore();
+    } else {
+      ctx.drawImage(this.paper, 0, 0, W, H);
+    }
     ctx.drawImage(this.art, 0, 0, W, H);
-    // a small painting spirit follows the child's head
+    // a small painting spirit follows the child's head when there is no camera
     const body = this.currentBody;
-    if (body && (body.present || body.source === 'demo')) {
+    if (!live && body && (body.present || body.source === 'demo')) {
       const hx = body.pose.head.x * W;
       const hy = body.pose.head.y * H;
       const r = clamp(body.height * H * 0.1, 22, 62);
@@ -384,6 +403,13 @@ export class PaintGame implements Game {
       ctx.arc(hx + r * 0.55, hy + r * 0.3, r * 0.12, 0, TAU);
       ctx.fill();
       ctx.restore();
+    }
+    if (body && (body.present || body.source === 'demo')) {
+      if (live) {
+        host.camera.drawBodyAura(ctx, body.pose, W, H, {
+          color: '#FFD166', alpha: 0.22, width: 6, sparks: false, time: this.t,
+        });
+      }
       // brush tips
       const tips: Array<[number, number, number]> = [
         [body.pose.lWrist.x * W, body.pose.lWrist.y * H, 0],
@@ -444,9 +470,16 @@ export class PaintGame implements Game {
     return { time: Math.round(this.t), blooms: this.blooms, painted: Math.round(this.painted), duration: this.duration };
   }
 
-  /** Parent-approved artwork export. */
+  /** Parent-approved artwork export. The saved image is the artwork only,
+   * never the live camera frames. */
   getArtwork(): string {
-    return this.art.toDataURL('image/png');
+    const out = document.createElement('canvas');
+    out.width = this.paper.width;
+    out.height = this.paper.height;
+    const x = out.getContext('2d')!;
+    x.drawImage(this.paper, 0, 0);
+    x.drawImage(this.art, 0, 0);
+    return out.toDataURL('image/png');
   }
 }
 

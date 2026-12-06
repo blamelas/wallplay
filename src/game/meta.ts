@@ -1,4 +1,4 @@
-import type { GameId, GameMeta } from './types';
+import type { GameCategory, GameId, GameMeta } from './types';
 
 export const GAME_META: Record<GameId, GameMeta> = {
   lava: {
@@ -15,6 +15,8 @@ export const GAME_META: Record<GameId, GameMeta> = {
     scoreLabel: 'embers',
     par: [260, 480, 760],
     duration: 'about 2 minutes',
+    category: 'play',
+    cameraStyle: 'cutout',
   },
   monster: {
     id: 'monster',
@@ -30,6 +32,8 @@ export const GAME_META: Record<GameId, GameMeta> = {
     scoreLabel: 'berries',
     par: [250, 500, 820],
     duration: 'about 2 minutes',
+    category: 'play',
+    cameraStyle: 'cutout',
   },
   sky: {
     id: 'sky',
@@ -45,6 +49,8 @@ export const GAME_META: Record<GameId, GameMeta> = {
     scoreLabel: 'stars',
     par: [420, 780, 1250],
     duration: 'about 2 minutes',
+    category: 'play',
+    cameraStyle: 'cutout',
   },
   jungle: {
     id: 'jungle',
@@ -60,6 +66,8 @@ export const GAME_META: Record<GameId, GameMeta> = {
     scoreLabel: 'fruit',
     par: [350, 650, 980],
     duration: 'about 2 minutes',
+    category: 'play',
+    cameraStyle: 'cutout',
   },
   bubbles: {
     id: 'bubbles',
@@ -75,6 +83,8 @@ export const GAME_META: Record<GameId, GameMeta> = {
     scoreLabel: 'bubbles',
     par: [450, 850, 1400],
     duration: 'about 90 seconds',
+    category: 'play',
+    cameraStyle: 'mirror',
   },
   dance: {
     id: 'dance',
@@ -90,6 +100,8 @@ export const GAME_META: Record<GameId, GameMeta> = {
     scoreLabel: 'beats',
     par: [800, 1400, 2000],
     duration: '3 rounds',
+    category: 'play',
+    cameraStyle: 'cutout',
   },
   paint: {
     id: 'paint',
@@ -105,6 +117,8 @@ export const GAME_META: Record<GameId, GameMeta> = {
     scoreLabel: 'colours',
     par: [300, 650, 1100],
     duration: '90 seconds',
+    category: 'play',
+    cameraStyle: 'mirror',
   },
   ninja: {
     id: 'ninja',
@@ -120,10 +134,67 @@ export const GAME_META: Record<GameId, GameMeta> = {
     scoreLabel: 'honour',
     par: [400, 750, 1120],
     duration: 'about 90 seconds',
+    category: 'play',
+    cameraStyle: 'cutout',
+  },
+  orchestra: {
+    id: 'orchestra', number: '09', title: 'Body Orchestra', kicker: 'YOUR BODY IS THE BAND',
+    blurb: 'Stand in the middle of a glowing concert. Height picks the pitch, arms choose melody and rhythm, jumps become accents, and a second player joins as another instrument.',
+    cardLine: 'Play your body', movement: ['arms', 'reach', 'jump', 'duck'],
+    accent: '#7BE0C3', accent2: '#FFD166', scoreIcon: 'note', scoreLabel: 'notes',
+    par: [0, 0, 0], duration: 'open play', category: 'create', cameraStyle: 'mirror',
+    openEnded: true, bodyMusic: false,
+  },
+  garden: {
+    id: 'garden', number: '10', title: 'Music Garden', kicker: 'GROW A SONG',
+    blurb: 'A night garden of sleepy musical flowers. Move close to wake them, jump to scatter seeds of sound, stretch to grow harmonies. Invite someone else to help the garden bloom.',
+    cardLine: 'Grow a living song', movement: ['dance', 'jump', 'reach'],
+    accent: '#7BE0C3', accent2: '#FFB3C7', scoreIcon: 'leaf', scoreLabel: 'blooms',
+    par: [0, 0, 0], duration: 'open play', category: 'create', cameraStyle: 'mirror',
+    openEnded: true, bodyMusic: false,
+  },
+  light: {
+    id: 'light', number: '11', title: 'Light Studio', kicker: 'DRAW WITH LIGHT',
+    blurb: 'A dark studio, a living mirror and four brushes of light. Move slowly for ink, quickly for ribbons, jump for blooms — then save the artwork if a grown-up says yes.',
+    cardLine: 'Paint with light', movement: ['arms', 'jump', 'dance'],
+    accent: '#FF9F6B', accent2: '#B79CFF', scoreIcon: 'sparkle', scoreLabel: 'light',
+    par: [0, 0, 0], duration: 'open play', category: 'create', cameraStyle: 'mirror',
+    openEnded: true, bodyMusic: false,
+  },
+  universe: {
+    id: 'universe', number: '12', title: 'Generative Universe', kicker: 'MOVE THE COSMOS',
+    blurb: 'A shared night sky that grows from movement. Slow arms leave star trails, jumps make supernovas, stretches grow nebula branches, and two players build one universe.',
+    cardLine: 'Build a universe', movement: ['arms', 'jump', 'reach', 'dance'],
+    accent: '#B79CFF', accent2: '#7CC7FF', scoreIcon: 'star', scoreLabel: 'stars',
+    par: [0, 0, 0], duration: 'open play', category: 'explore', cameraStyle: 'mirror',
+    openEnded: true, bodyMusic: false,
+  },
+  sculpture: {
+    id: 'sculpture', number: '13', title: 'Living Sculpture', kicker: 'SHAPE THE UNKNOWN',
+    blurb: 'A soft, symmetrical creature grows from your shape. Arms open petals, jumps send ripples through its body, leans bend its spine. Move together and it becomes a duet.',
+    cardLine: 'Shape a soft creature', movement: ['arms', 'lean', 'jump', 'dance'],
+    accent: '#FFB3C7', accent2: '#7BE0C3', scoreIcon: 'sparkle', scoreLabel: 'shapes',
+    par: [0, 0, 0], duration: 'open play', category: 'explore', cameraStyle: 'mirror',
+    openEnded: true, bodyMusic: false,
   },
 };
 
-export const GAME_ORDER: GameId[] = ['lava', 'monster', 'sky', 'jungle', 'bubbles', 'dance', 'paint', 'ninja'];
+export const GAME_ORDER: GameId[] = [
+  'lava', 'monster', 'sky', 'jungle', 'bubbles', 'dance', 'paint', 'ninja',
+  'orchestra', 'garden', 'light', 'universe', 'sculpture',
+];
+
+export const GAME_CATEGORIES: Record<GameCategory, GameId[]> = {
+  play: ['lava', 'monster', 'sky', 'jungle', 'bubbles', 'dance', 'paint', 'ninja'],
+  create: ['orchestra', 'garden', 'light'],
+  explore: ['universe', 'sculpture'],
+};
+
+export const CATEGORY_META: Record<GameCategory, { label: string; hint: string }> = {
+  play: { label: 'Play', hint: '8 worlds' },
+  create: { label: 'Create', hint: '3 open studios' },
+  explore: { label: 'Explore', hint: '2 living worlds' },
+};
 
 export function starsFor(meta: GameMeta, score: number): number {
   if (score >= meta.par[2]) return 3;

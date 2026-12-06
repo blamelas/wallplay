@@ -388,18 +388,25 @@ export class MonsterGame implements Game {
       ctx.fill();
       ctx.globalAlpha = 1;
     }
-    drawKid(ctx, {
-      x: playerX,
-      footY,
-      height: 195,
-      t: this.t,
-      run: this.hug > 0 ? 0 : 0.4 + this.running * 0.7,
-      runPhase: this.playerPhase,
-      air: jumpLift / 205,
-      crouch: this.crouch,
-      lean: 0,
-      glow: 0.55,
-    });
+    const live = host.camera.active && host.body.present
+      ? host.camera.drawCutout(ctx, host.body.pose, playerX, footY, 205, {
+          glowColor: '#FF7A5C', glow: 28, slot: 0,
+        })
+      : false;
+    if (!live) {
+      drawKid(ctx, {
+        x: playerX,
+        footY,
+        height: 195,
+        t: this.t,
+        run: this.hug > 0 ? 0 : 0.4 + this.running * 0.7,
+        runPhase: this.playerPhase,
+        air: jumpLift / 205,
+        crouch: this.crouch,
+        lean: 0,
+        glow: 0.55,
+      });
+    }
     ctx.restore();
 
     // finish picnic flag

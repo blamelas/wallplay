@@ -365,20 +365,27 @@ export class JungleGame implements Game {
       ctx.fill();
       ctx.globalAlpha = 1;
     }
-    drawKid(ctx, {
-      x: playerX,
-      footY: ground - jumpLift,
-      height: 194,
-      t: this.t,
-      run: 0.55,
-      runPhase: this.player.phase,
-      air: jumpLift / 198,
-      crouch: this.player.crouch,
-      lean: this.player.lane * 0.4,
-      armsUp: false,
-      glow: 0.45,
-      palette: undefined,
-    });
+    const live = host.camera.active && host.body.present
+      ? host.camera.drawCutout(ctx, host.body.pose, playerX, ground - jumpLift, 202, {
+          glowColor: '#7BE0C3', glow: 26, slot: 0, lean: this.player.lane * 0.06,
+        })
+      : false;
+    if (!live) {
+      drawKid(ctx, {
+        x: playerX,
+        footY: ground - jumpLift,
+        height: 194,
+        t: this.t,
+        run: 0.55,
+        runPhase: this.player.phase,
+        air: jumpLift / 198,
+        crouch: this.player.crouch,
+        lean: this.player.lane * 0.4,
+        armsUp: false,
+        glow: 0.45,
+        palette: undefined,
+      });
+    }
     ctx.restore();
 
     // foreground ferns

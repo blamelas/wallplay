@@ -44,7 +44,8 @@
       <div class="brand"><img src="/icons/icon.svg" alt="" /><a href="/">WALLPLAY</a></div>
       <div class="kicker">A whole-body playground</div>
       <h1>How it works</h1>
-      <p>WALLPLAY turns a laptop, a webcam and a projected wall into a living game world. The child's body becomes the controller: jumping, crouching, leaning, reaching and running in place all change what happens on the wall.</p>
+      <p>WALLPLAY turns a laptop, a webcam and a projected wall into a living playground. The child's body becomes the controller: jumping, crouching, leaning, reaching, running in place, making music and painting with light all change what happens on the wall.</p>
+      <p>There are three kinds of experience: <strong>PLAY</strong> games with objectives, <strong>CREATE</strong> studios with no score, and <strong>EXPLORE</strong> worlds that simply respond.</p>
 
       <h2>Quick start</h2>
       <div class="card">
@@ -73,6 +74,7 @@
 
       <h2>The worlds</h2>
       <div class="card">
+        <p><strong>PLAY</strong> · eight movement games</p>
         <h3>Lava Leaper</h3><p>Hop floating stones above a waking lava tide, duck fire jets, and stretch for the sky path.</p>
         <h3>Grumble Chase</h3><p>Run through a candy meadow while a fuzzy monster tries to give you a hug. Jump gumdrops, duck candy vines, collect berries.</p>
         <h3>Sky Hero</h3><p>Spread your arms to soar through a sunset, dive, climb and thread golden rings.</p>
@@ -81,6 +83,13 @@
         <h3>Dance Lab</h3><p>Copy Momo the star through three rounds of increasingly groovy poses while a forest crowd cheers.</p>
         <h3>Magic Paint</h3><p>Paint ribbons and flowers with your hands and feet. Stretch wide for a rainbow bridge, jump to bloom.</p>
         <h3>Ninja Night</h3><p>Train with Sensei Owl: jump rolling stars, duck bamboo, catch lanterns and lean with the wind.</p>
+        <p><strong>CREATE</strong> · open studios</p>
+        <h3>Body Orchestra</h3><p>Height picks pitch, arms lead melody and rhythm, jumps become accents, and a second player joins as another instrument.</p>
+        <h3>Music Garden</h3><p>Wake musical flowers by moving close, jump to scatter seeds of sound, and grow harmonies with someone else.</p>
+        <h3>Light Studio</h3><p>A living mirror becomes a luminous canvas. Paint ribbons, bloom flowers, make a rainbow bridge and save the artwork.</p>
+        <p><strong>EXPLORE</strong> · living worlds</p>
+        <h3>Generative Universe</h3><p>Movement grows stars, jumps make supernovas, arms leave constellations, and two people share one sky.</p>
+        <h3>Living Sculpture</h3><p>A soft creature grows above the players. Open arms bloom it, leans bend it, jumps send ripples through it.</p>
       </div>
 
       <h2>Privacy</h2>
@@ -88,6 +97,19 @@
         <p><strong>The camera is local.</strong> Pose estimation runs in the browser using WebAssembly and WebGL. Video frames are not uploaded, recorded, stored or shared. There is no server component at all — the site is static files.</p>
         <p>There are no accounts, analytics, tracking cookies, advertising, chat, leaderboards, social integrations or payment flows. Progress (stars and settings) is saved only in this browser's local storage. Artwork downloads are off until a grown-up enables them.</p>
         <p>The only network requests after load are for files from this same site. After the first visit, a service worker caches the app, fonts and local vision model so play works offline.</p>
+      </div>
+
+      <h2>Live camera</h2>
+      <div class="card">
+        <p>WALLPLAY uses the camera in two ways. In <strong>MODE B</strong>, the full mirrored camera becomes the stage, with bubbles, light, music and worlds layered over it. In <strong>MODE A+</strong>, the camera background is removed with a local segmentation mask and the child appears as the character inside the game.</p>
+        <p>The precise cut-out is used only when the mask is readable; otherwise a tracked-joint silhouette takes over. A grown-up can hide live projection at any time in the Parents' corner; tracking can continue invisibly.</p>
+        <p>Two children can be tracked at once for the studios, collaborative universe and garden, and for a second dancer or bubble-popper. No video is uploaded or recorded automatically.</p>
+      </div>
+
+      <h2>Music &amp; recording</h2>
+      <div class="card">
+        <p>The studios turn movement into scale-safe, quantised melodies, chords and percussion. A shared reverb and echo give the live notes room to breathe.</p>
+        <p>A grown-up can pause and record a 20-second local moment containing the composited stage and sound. It can be previewed and downloaded as a WebM file; nothing is stored automatically or uploaded. Artwork from Magic Paint and Light Studio can also be saved locally.</p>
       </div>
 
       <h2>Camera &amp; lighting tips</h2>

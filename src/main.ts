@@ -18,6 +18,7 @@ try {
     version: '1.0.0',
     state: () => app.debugState(),
     startDemo: (id: string) => app.debugStartDemo(id as never),
+    startCameraGame: (id: string) => app.debugStartCameraGame(id as never),
     skipIntro: () => app.debugSkipIntro(),
     endGame: () => app.debugEndGame(),
     body: () => app.debugBody(),

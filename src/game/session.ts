@@ -5,6 +5,10 @@ import type { Fx } from '../render/fx';
 import type { Stage } from '../render/stage';
 import { outlinedText } from '../core/util';
 import type { BodyState } from '../vision/types';
+import { emptyBody } from '../vision/types';
+import { CameraVisuals } from '../vision/visuals';
+import type { Camera } from '../vision/camera';
+import type { MPMask } from '@mediapipe/tasks-vision';
 import { starsFor } from './meta';
 import type { Game, GameHost, GameMeta, GameResult, HudModel } from './types';
 import { createGame } from './registry';
@@ -34,8 +38,10 @@ export class GameSession implements GameHost {
   private stage: Stage;
   readonly audio: AudioEngine;
   fx: Fx;
+  readonly camera: CameraVisuals;
   settings: Settings;
   source: 'camera' | 'demo';
+  private bodyState: BodyState = emptyBody('camera');
   callbacks: SessionCallbacks;
   game: Game;
   phase: Phase = 'intro';
@@ -61,7 +67,7 @@ export class GameSession implements GameHost {
   private hudLast = '';
   private sessionPlay = 0;
 
-  constructor(stage: Stage, audio: AudioEngine, fx: Fx, settings: Settings, meta: GameMeta, source: 'camera' | 'demo', callbacks: SessionCallbacks) {
+  constructor(stage: Stage, audio: AudioEngine, fx: Fx, settings: Settings, meta: GameMeta, source: 'camera' | 'demo', callbacks: SessionCallbacks, camera: Camera | null = null) {
     this.stage = stage;
     this.audio = audio;
     this.fx = fx;
@@ -69,10 +75,15 @@ export class GameSession implements GameHost {
     this.meta = meta;
     this.source = source;
     this.callbacks = callbacks;
+    this.camera = new CameraVisuals(camera, source, settings);
     this.difficulty = settings.difficulty === 'gentle' ? 0.28 : settings.difficulty === 'brave' ? 0.8 : settings.difficulty === 'normal' ? 0.52 : 0.45;
     this.game = createGame(meta.id);
     this.game.start(this);
     this.callbacks.onCountdown(3);
+  }
+
+  setVisionMasks(masks: MPMask[]) {
+    this.camera.setMasks(masks);
   }
 
   skipIntro() {
@@ -87,6 +98,9 @@ export class GameSession implements GameHost {
   }
   get reducedMotion() {
     return this.settings.reducedMotion;
+  }
+  get body(): BodyState {
+    return this.bodyState;
   }
   get score() {
     return this.scoreVal;
@@ -166,7 +180,7 @@ export class GameSession implements GameHost {
   }
 
   pause(reason: 'user' | 'lost' = 'user') {
-    if (this.phase !== 'playing') return;
+    if (this.phase !== 'playing' && this.phase !== 'intro') return;
     this.phase = reason === 'lost' ? 'lost' : 'paused';
     this.callbacks.onPause(true, reason);
   }
@@ -190,6 +204,7 @@ export class GameSession implements GameHost {
 
   update(dt: number, body: BodyState) {
     const d = Math.min(dt, 0.05);
+    this.bodyState = body;
     this.clock += d;
     this.shakeAmt *= Math.exp(-5 * d);
     this.hintTimer = Math.max(0, this.hintTimer - d);
@@ -237,6 +252,12 @@ export class GameSession implements GameHost {
     this.game.update(d, body, this);
     this.fx.update(d);
     this.audio.setEnergy(Math.min(1, body.motion * 0.55 + body.running * 0.4 + 0.15));
+    if (this.meta.bodyMusic !== false && (body.present || body.source === 'demo')) {
+      if (body.justJumped) this.audio.bodyAccent(body.head.y, body.motion, 'jump');
+      else if (body.justCrouched) this.audio.bodyAccent(body.head.y, body.motion, 'crouch');
+      else if (body.armsWide && Math.floor(this.t * 2) % 6 === 0) this.audio.bodyAccent(body.head.y, body.motion, 'arms');
+      else if (body.motion > 0.3) this.audio.bodyAccent(body.head.y, body.motion, 'move');
+    }
     if (this.sessionPlay > 300) this.finish('time');
     this.pushHud();
   }

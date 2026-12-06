@@ -1,4 +1,4 @@
-import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision';
+import { FilesetResolver, PoseLandmarker, type MPMask } from '@mediapipe/tasks-vision';
 import type { Landmarks } from './types';
 
 export type PoseProgress = (stage: string, fraction?: number) => void;
@@ -7,6 +7,7 @@ export interface DetectedPoses {
   poses: Landmarks[];
   primary: Landmarks | null;
   second: Landmarks | null;
+  masks: MPMask[];
   ms: number;
 }
 
@@ -18,7 +19,7 @@ export class PoseTracker {
   private landmarker: PoseLandmarker | null = null;
   private busy = false;
   private lastVideoTime = -1;
-  private lastResult: DetectedPoses = { poses: [], primary: null, second: null, ms: 0 };
+  private lastResult: DetectedPoses = { poses: [], primary: null, second: null, masks: [], ms: 0 };
   private lastSentTs = 0;
   delegate: 'GPU' | 'CPU' = 'GPU';
   avgMs = 0;
@@ -75,15 +76,17 @@ export class PoseTracker {
         minPoseDetectionConfidence: 0.45,
         minPosePresenceConfidence: 0.45,
         minTrackingConfidence: 0.4,
-        outputSegmentationMasks: false,
+        // CPU inference keeps the segmentation mask readable across WebGL
+        // implementations; the joint silhouette remains as a fallback.
+        outputSegmentationMasks: true,
       });
     try {
-      this.landmarker = await make('GPU');
-      this.delegate = 'GPU';
-    } catch (err) {
-      console.warn('GPU vision unavailable, falling back to CPU', err);
       this.landmarker = await make('CPU');
       this.delegate = 'CPU';
+    } catch (err) {
+      console.warn('CPU vision unavailable, falling back to GPU', err);
+      this.landmarker = await make('GPU');
+      this.delegate = 'GPU';
     }
     // Warm up with a blank frame so the first real detection is quick.
     try {
@@ -117,14 +120,16 @@ export class PoseTracker {
       this.lastSentTs = ts;
       const res = lm.detectForVideo(video, ts);
       void now;
-      const poses = (res.landmarks || []) as Landmarks[];
-      // sort biggest first for the primary player
-      poses.sort((a, b) => span(b) - span(a));
+      const rawPoses = (res.landmarks || []) as Landmarks[];
+      const rawMasks = (res.segmentationMasks || []) as MPMask[];
+      const entries = rawPoses.map((pose, i) => ({ pose, mask: rawMasks[i] })).sort((a, b) => span(b.pose) - span(a.pose));
+      const poses = entries.map((e) => e.pose);
+      const masks = entries.map((e) => e.mask).filter(Boolean) as MPMask[];
       const primary = poses[0] ?? null;
       const second = poses[1] ?? null;
       const ms = performance.now() - t0;
       this.avgMs = this.avgMs ? this.avgMs * 0.85 + ms * 0.15 : ms;
-      this.lastResult = { poses, primary, second, ms };
+      this.lastResult = { poses, primary, second, masks, ms };
       return this.lastResult;
     } catch (err) {
       console.warn('Pose detection error', err);
@@ -143,13 +148,16 @@ export class PoseTracker {
       const ts = Math.max(performance.now(), this.lastSentTs + 1);
       this.lastSentTs = ts;
       const res = lm.detectForVideo(source, ts);
-      const poses = (res.landmarks || []) as Landmarks[];
-      poses.sort((a, b) => span(b) - span(a));
+      const rawPoses = (res.landmarks || []) as Landmarks[];
+      const rawMasks = (res.segmentationMasks || []) as MPMask[];
+      const entries = rawPoses.map((pose, i) => ({ pose, mask: rawMasks[i] })).sort((a, b) => span(b.pose) - span(a.pose));
+      const poses = entries.map((e) => e.pose);
+      const masks = entries.map((e) => e.mask).filter(Boolean) as MPMask[];
       const primary = poses[0] ?? null;
       const second = poses[1] ?? null;
       const ms = performance.now() - t0;
       this.avgMs = ms;
-      this.lastResult = { poses, primary, second, ms };
+      this.lastResult = { poses, primary, second, masks, ms };
       return this.lastResult;
     } catch (err) {
       console.warn('Still-image pose detection error', err);

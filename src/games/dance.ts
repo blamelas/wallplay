@@ -376,21 +376,41 @@ export class DanceGame implements Game {
     ctx.ellipse(px, floor + 6, 38, 10, 0, 0, TAU);
     ctx.fill();
     ctx.globalAlpha = 1;
-    drawKid(ctx, {
-      x: px,
-      footY: floor - this.playerBounce,
-      height: H * 0.24,
-      t: this.t,
-      run: 0.15,
-      runPhase: this.t * 3,
-      crouch: this.currentBody?.crouch ? 1 : 0,
-      lean: this.currentBody?.lean ?? 0,
-      armsUp: this.currentBody?.armsUp ?? false,
-      armsWide: this.currentBody?.armsWide ?? false,
-      glow: match ? 1 : 0.35,
-      palette: undefined,
-    });
+    const live = host.camera.active && this.currentBody?.present
+      ? host.camera.drawCutout(ctx, this.currentBody.pose, px, floor - this.playerBounce, H * 0.28, {
+          glowColor: match ? '#FFD166' : '#FF7A5C', glow: match ? 34 : 18, slot: 0,
+        })
+      : false;
+    if (!live) {
+      drawKid(ctx, {
+        x: px,
+        footY: floor - this.playerBounce,
+        height: H * 0.24,
+        t: this.t,
+        run: 0.15,
+        runPhase: this.t * 3,
+        crouch: this.currentBody?.crouch ? 1 : 0,
+        lean: this.currentBody?.lean ?? 0,
+        armsUp: this.currentBody?.armsUp ?? false,
+        armsWide: this.currentBody?.armsWide ?? false,
+        glow: match ? 1 : 0.35,
+        palette: undefined,
+      });
+    }
     ctx.restore();
+
+    // a second player can dance too
+    const second = host.body.players?.find((p) => p.id === 1 && p.present);
+    if (second && host.camera.active) {
+      const sx = clamp(second.x, 0.12, 0.88) * W;
+      host.camera.drawCutout(ctx, second.pose, sx, floor - this.playerBounce, H * 0.24, {
+        glowColor: '#7BE0C3', glow: 18, slot: 1, precise: false,
+      });
+      ctx.save();
+      ctx.globalAlpha = 0.8;
+      outlinedText(ctx, 'DUO', sx, floor - H * 0.02, `800 ${Math.round(H * 0.02)}px 'Baloo 2', sans-serif`, '#7BE0C3', '#2A1538', 5);
+      ctx.restore();
+    }
 
     // hold meter around player
     if (this.phase === 'play') {
