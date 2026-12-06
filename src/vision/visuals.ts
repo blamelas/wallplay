@@ -47,6 +47,7 @@ export class CameraVisuals {
   private preciseMaskCtx: CanvasRenderingContext2D[] = [];
   private masks: MPMask[] = [];
   private cutBounds = Array.from({ length: 2 }, () => ({ minX: 0, maxX: 1, minY: 0, maxY: 1, init: false }));
+  private cutLast = Array.from({ length: 2 }, () => ({ cx: 0.5, cy: 0.5, span: 0.6, init: false }));
 
   constructor(camera: Camera | null, source: 'camera' | 'demo', settings: Settings) {
     this.camera = camera;
@@ -176,27 +177,34 @@ export class CameraVisuals {
       minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
     }
     // Smooth the crop window so faces and bodies do not jump in scale when a
-    // wrist or ankle landmark flickers. The crop itself stays 1:1, never stretched.
+    // wrist or ankle landmark flickers. A large horizontal jump means the slot
+    // changed person, so snap once instead of dragging one face onto another.
     const sb = this.cutBounds[slot % 2];
-    if (!sb.init) {
+    const last = this.cutLast[slot % 2];
+    const rawCx = (minX + maxX) / 2;
+    const rawCy = (minY + maxY) / 2;
+    const rawSpan = Math.max(0.08, Math.max(maxX - minX, maxY - minY));
+    const jumped = last.init && (Math.abs(rawCx - last.cx) > 0.22 || rawSpan / last.span > 1.75 || rawSpan / last.span < 0.57);
+    if (!sb.init || jumped) {
       sb.minX = minX; sb.maxX = maxX; sb.minY = minY; sb.maxY = maxY; sb.init = true;
     } else {
-      const k = 0.34;
+      const k = 0.28;
       sb.minX += (minX - sb.minX) * k;
       sb.maxX += (maxX - sb.maxX) * k;
       sb.minY += (minY - sb.minY) * k;
       sb.maxY += (maxY - sb.maxY) * k;
     }
+    last.cx = rawCx; last.cy = rawCy; last.span = rawSpan; last.init = true;
     minX = sb.minX; maxX = sb.maxX; minY = sb.minY; maxY = sb.maxY;
-    let w = Math.max(0.2, (maxX - minX) * 1.28);
-    let h = Math.max(0.3, (maxY - minY) * 1.15);
+    let w = Math.max(0.2, (maxX - minX) * 1.32);
+    let h = Math.max(0.3, (maxY - minY) * 1.2);
     const aspect = CW / CH;
     if (w / h < aspect) w = h * aspect;
     else h = w / aspect;
     w = Math.min(1.05, w * 1.06);
     h = Math.min(1.05, h * 1.06);
     const cx = (minX + maxX) / 2;
-    const cy = (minY + maxY) / 2 - 0.015;
+    const cy = (minY + maxY) / 2 - 0.022;
     const mx0 = clamp(cx - w / 2, 0, 1 - w);
     const my0 = clamp(cy - h / 2, 0, 1 - h);
     const mx1 = mx0 + w;

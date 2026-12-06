@@ -173,8 +173,8 @@ export class App {
       <canvas id="preview-canvas" width="480" height="360" aria-label="Live camera preview with tracking"></canvas>
       <div class="preview-off"><b>Camera off</b><span data-preview-off>No camera stream</span></div>
       <div class="preview-top"><span class="preview-dot"></span><b>LIVE</b><span data-preview-count>looking for you</span></div>
-      <div class="preview-bottom"><span data-preview-status>tracking locally</span><span class="preview-lock">LOCAL</span></div>
-    </div>`;
+    </div>
+    <div class="preview-bottom"><span data-preview-status>tracking locally</span><span class="preview-lock">LOCAL</span></div>`;
     document.getElementById('root')!.appendChild(wrap);
     this.previewWrap = wrap;
     this.previewCanvas = wrap.querySelector('#preview-canvas');
@@ -205,6 +205,7 @@ export class App {
     const off = wrap.querySelector<HTMLElement>('[data-preview-off]');
     if (!cameraOn) {
       if (off) off.textContent = this.cameraError ? 'Camera unavailable — check Parents’ corner' : 'Camera is not running';
+      if (this.previewStatus) this.previewStatus.textContent = 'camera unavailable';
       return;
     }
     if (this.previewCanvas) {
@@ -214,16 +215,19 @@ export class App {
     const hands = this.body.handState.count;
     const handWord = this.body.handState.available ? (hands === 1 ? 'hand' : 'hands') : (hands === 1 ? 'wrist' : 'wrists');
     const count = wrap.querySelector<HTMLElement>('[data-preview-count]');
-    if (count) count.textContent = people
-      ? `${people} ${people === 1 ? 'person' : 'people'} · ${hands} ${handWord}`
-      : hands ? `${hands} ${handWord} · no body` : 'looking for you';
+    if (count) {
+      const next = people
+        ? `${people} ${people === 1 ? 'person' : 'people'} · ${hands} ${handWord}`
+        : hands ? `${hands} ${handWord} · no body` : 'looking for you';
+      if (count.textContent !== next) count.textContent = next;
+    }
     if (this.previewStatus) {
       const posture = this.body.posture.posture;
-      const label = !this.body.handState.available
+      const next = !this.body.handState.available
         ? posture === 'standing' ? 'standing · pose wrists' : posture === 'unknown' ? 'upper body · local' : `${posture} · pose wrists`
         : !people && hands ? 'hand only · local'
           : posture === 'standing' ? 'standing · hands + body' : posture === 'unknown' ? 'upper body · local' : `${posture} · hands`;
-      this.previewStatus.textContent = label;
+      if (this.previewStatus.textContent !== next) this.previewStatus.textContent = next;
     }
   }
 
@@ -1681,7 +1685,7 @@ export class App {
       }
       if (this.handReady && this.handTracker && now - this.lastHandDetectAt >= this.handInterval) {
         const wantsFast = this.screen === 'home' || this.session?.meta.category === 'lazy';
-        this.handInterval = wantsFast ? 85 : Math.max(130, Math.round((this.handTracker.avgMs || 20) * 3.2));
+        this.handInterval = wantsFast ? 90 : Math.max(160, Math.round((this.handTracker.avgMs || 20) * 4.2));
         this.lastHandDetectAt = now;
         try {
           this.lastHands = this.handTracker.detect(this.camera.video, now);

@@ -138,9 +138,6 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .preview-off b { font-family: var(--font-display); font-size: clamp(12px, 1.5vmin, 15px); }
 .preview-off span { font-size: clamp(9px, 1.1vmin, 11px); font-weight: 800; color: rgba(255, 244, 221, 0.55); }
 .preview-top, .preview-bottom {
-  position: absolute;
-  left: 0.45em;
-  right: 0.45em;
   display: flex;
   align-items: center;
   gap: 0.4em;
@@ -151,10 +148,23 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   text-transform: uppercase;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
 }
-.preview-top { top: 0.45em; }
-.preview-bottom { bottom: 0.4em; justify-content: space-between; color: rgba(255, 244, 221, 0.7); font-size: clamp(7px, 0.95vmin, 10px); }
+.preview-top {
+  position: absolute;
+  top: 0.4em;
+  left: 0.4em;
+  padding: 0.22em 0.5em;
+  border-radius: 999px;
+  background: rgba(15, 9, 28, 0.52);
+  backdrop-filter: blur(4px);
+}
+.preview-bottom {
+  justify-content: space-between;
+  color: rgba(255, 244, 221, 0.62);
+  font-size: clamp(7px, 0.95vmin, 10px);
+  padding: 0.42em 0.25em 0.05em;
+}
 .preview-bottom span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.preview-lock { flex: none; }
+.preview-lock { flex: none; color: var(--gold); }
 .preview-dot {
   width: 0.62em;
   height: 0.62em;
