@@ -29,7 +29,7 @@ export interface GameMeta {
   /** subtle movement-to-music accents for PLAY worlds */
   bodyMusic?: boolean;
   category?: 'play' | 'create' | 'explore' | 'lazy';
-  cameraStyle?: 'cutout' | 'mirror' | 'world';
+  cameraStyle?: 'face' | 'mirror' | 'world';
   openEnded?: boolean;
   duration: string;
 }

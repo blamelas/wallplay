@@ -444,25 +444,19 @@ export class LavaGame implements Game {
       ctx.fill();
       ctx.globalAlpha = 1;
     }
-    const live = host.camera.active && host.body.present
-      ? host.camera.drawCutout(ctx, host.body.pose, px, footY, 205, {
-          glowColor: '#FFD166', glow: 30, slot: 0, alpha: 1,
-        })
-      : false;
-    if (!live) {
-      drawKid(ctx, {
-        x: px,
-        footY,
-        height: 188,
-        t: this.t,
-        air,
-        crouch: this.jumping ? 0 : this.crouchPose,
-        lean: 0,
-        armsUp: this.jumping && this.usedHigh === 1,
-        run: 0.2,
-        glow: 0.7,
-      });
-    }
+    drawKid(ctx, {
+      x: px,
+      footY,
+      height: 188,
+      t: this.t,
+      air,
+      crouch: this.jumping ? 0 : this.crouchPose,
+      lean: 0,
+      armsUp: this.jumping && this.usedHigh === 1,
+      run: 0.2,
+      glow: 0.7,
+      face: host.body.present ? host.camera.faceFor(host.body.pose, 0) : null,
+    });
     ctx.restore();
 
     // lava bubbles jump above lava (drawn here for depth)

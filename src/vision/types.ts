@@ -14,6 +14,11 @@ export type Landmarks = Landmark[];
 
 export interface PosePoints {
   head: Vec2;
+  nose: Vec2;
+  lEye: Vec2;
+  rEye: Vec2;
+  lEar: Vec2;
+  rEar: Vec2;
   neck: Vec2;
   lShoulder: Vec2;
   rShoulder: Vec2;
@@ -108,6 +113,7 @@ const v = (x = 0.5, y = 0.5): Vec2 => ({ x, y });
 export function emptyPose(): PosePoints {
   return {
     head: v(0.5, 0.2), neck: v(0.5, 0.3), lShoulder: v(0.44, 0.32), rShoulder: v(0.56, 0.32),
+    nose: v(0.5, 0.22), lEye: v(0.47, 0.2), rEye: v(0.53, 0.2), lEar: v(0.45, 0.21), rEar: v(0.55, 0.21),
     lElbow: v(0.4, 0.42), rElbow: v(0.6, 0.42), lWrist: v(0.38, 0.52), rWrist: v(0.62, 0.52),
     lHip: v(0.45, 0.55), rHip: v(0.55, 0.55), lKnee: v(0.44, 0.72), rKnee: v(0.56, 0.72),
     lAnkle: v(0.43, 0.9), rAnkle: v(0.57, 0.9),

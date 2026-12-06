@@ -17,7 +17,7 @@ export const GAME_META: Record<GameId, GameMeta> = {
     par: [260, 480, 760],
     duration: 'about 2 minutes',
     category: 'play',
-    cameraStyle: 'cutout',
+    cameraStyle: 'face',
   },
   monster: {
     id: 'monster',
@@ -34,7 +34,7 @@ export const GAME_META: Record<GameId, GameMeta> = {
     par: [250, 500, 820],
     duration: 'about 2 minutes',
     category: 'play',
-    cameraStyle: 'cutout',
+    cameraStyle: 'face',
   },
   sky: {
     id: 'sky',
@@ -51,7 +51,7 @@ export const GAME_META: Record<GameId, GameMeta> = {
     par: [420, 780, 1250],
     duration: 'about 2 minutes',
     category: 'play',
-    cameraStyle: 'cutout',
+    cameraStyle: 'face',
   },
   jungle: {
     id: 'jungle',
@@ -68,7 +68,7 @@ export const GAME_META: Record<GameId, GameMeta> = {
     par: [350, 650, 980],
     duration: 'about 2 minutes',
     category: 'play',
-    cameraStyle: 'cutout',
+    cameraStyle: 'face',
   },
   bubbles: {
     id: 'bubbles',
@@ -102,7 +102,7 @@ export const GAME_META: Record<GameId, GameMeta> = {
     par: [800, 1400, 2000],
     duration: '3 rounds',
     category: 'play',
-    cameraStyle: 'cutout',
+    cameraStyle: 'face',
   },
   paint: {
     id: 'paint',
@@ -136,7 +136,7 @@ export const GAME_META: Record<GameId, GameMeta> = {
     par: [400, 750, 1120],
     duration: 'about 90 seconds',
     category: 'play',
-    cameraStyle: 'cutout',
+    cameraStyle: 'face',
   },
   orchestra: {
     id: 'orchestra', number: '09', title: 'Body Orchestra', kicker: 'YOUR BODY IS THE BAND',

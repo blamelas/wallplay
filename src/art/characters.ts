@@ -49,6 +49,8 @@ export interface KidState {
   scarfSpeed?: number;
   glow?: number;
   alpha?: number;
+  /** Real face crop (already mirrored and oval-masked) for the character head. */
+  face?: CanvasImageSource | null;
 }
 
 interface Pt {
@@ -265,6 +267,25 @@ export function drawKid(ctx: CanvasRenderingContext2D, s: KidState) {
   ctx.ellipse(2, headY, headR, headR * 1.02, -0.03, 0, TAU);
   ctx.fill();
   ctx.stroke();
+  // Real player face, clipped inside the original cartoon head.
+  if (s.face) {
+    const fr = headR * 0.88;
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(2, headY + 1.5, fr, fr * 1.06, -0.03, 0, TAU);
+    ctx.clip();
+    ctx.drawImage(s.face, 2 - fr, headY + 1.5 - fr * 1.09, fr * 2, fr * 2.18);
+    ctx.restore();
+    // A soft inner rim makes the photo feel painted into the head.
+    ctx.save();
+    ctx.globalAlpha *= 0.2;
+    ctx.strokeStyle = p.skinShade;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.ellipse(2, headY + 1.5, fr, fr * 1.06, -0.03, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+  }
   // hair swoop
   ctx.fillStyle = p.hair;
   ctx.strokeStyle = outline;
@@ -287,34 +308,36 @@ export function drawKid(ctx: CanvasRenderingContext2D, s: KidState) {
   ctx.stroke();
 
   // face
-  const blink = Math.sin(t * 1.3) > 0.985 ? 0.15 : 1;
-  ctx.fillStyle = '#2A1538';
-  for (const ex of [7, 21]) {
-    ctx.beginPath();
-    ctx.ellipse(ex, headY + 2, 3.4, 4.6 * blink, 0, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = '#FFF4DD';
-    ctx.beginPath();
-    ctx.arc(ex - 1, headY, 1.2, 0, TAU);
-    ctx.fill();
+  if (!s.face) {
+    const blink = Math.sin(t * 1.3) > 0.985 ? 0.15 : 1;
     ctx.fillStyle = '#2A1538';
+    for (const ex of [7, 21]) {
+      ctx.beginPath();
+      ctx.ellipse(ex, headY + 2, 3.4, 4.6 * blink, 0, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = '#FFF4DD';
+      ctx.beginPath();
+      ctx.arc(ex - 1, headY, 1.2, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = '#2A1538';
+    }
+    // cheeks
+    ctx.fillStyle = withAlpha('#F06A78', 0.45);
+    ctx.beginPath();
+    ctx.arc(-2, headY + 12, 6, 0, TAU);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(28, headY + 12, 5, 0, TAU);
+    ctx.fill();
+    // smile
+    ctx.strokeStyle = '#2A1538';
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    if (s.cheer) ctx.arc(15, headY + 12, 7, 0.1, Math.PI - 0.1);
+    else ctx.arc(15, headY + 10, 6, 0.25, Math.PI - 0.45);
+    ctx.stroke();
   }
-  // cheeks
-  ctx.fillStyle = withAlpha('#F06A78', 0.45);
-  ctx.beginPath();
-  ctx.arc(-2, headY + 12, 6, 0, TAU);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(28, headY + 12, 5, 0, TAU);
-  ctx.fill();
-  // smile
-  ctx.strokeStyle = '#2A1538';
-  ctx.lineWidth = 2.6;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  if (s.cheer) ctx.arc(15, headY + 12, 7, 0.1, Math.PI - 0.1);
-  else ctx.arc(15, headY + 10, 6, 0.25, Math.PI - 0.45);
-  ctx.stroke();
 
   ctx.restore();
 }

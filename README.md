@@ -11,7 +11,7 @@ WALLPLAY turns a webcam and a projected wall into a physical, musical and visual
 - **Projection-first** — a 900-unit logical stage scales from 720p to 4K and unusual aspect ratios.
 - **Four kinds of experience** — PLAY (8 games), CREATE (3 open studios), EXPLORE (2 generative worlds) and LAZY (8 sofa-friendly hand worlds).
 - **ACTIVE / RELAXED / LAZY energy modes** — automatic posture suggestions for standing, sitting and reclining, with a parent override. Physical games stay physical; lazy worlds never require standing.
-- **The live camera is part of the world** — precise player cut-outs and full-screen mirror playgrounds, with a parent switch to hide them.
+- **The live camera is part of the world** — the real face integrated into the original cartoon character head in platform games, and full-screen mirror playgrounds elsewhere, with a parent switch to hide them.
 - **A persistent camera preview** — a real live thumbnail with camera status, people/hand counts and hand landmarks, repositionable and resizable for grown-ups. Hand Landmarker gestures can also drive a soft cursor, pinch, palm and pause/back, never mandatory.
 - **Movement becomes music** — quantised, scale-safe notes, chords and percussion driven by the body, in the studios and as a subtle layer in every PLAY world.
 - **Local two-player collaboration** — stable player slots, duet roles, joint visual compositions, no accounts or servers.
@@ -141,11 +141,11 @@ A complete, quiet category for a body that is sitting or reclining. It uses the 
 
 Every experience chooses the presentation that suits it:
 
-- **In-world cut-out (MODE A+)** — the camera background is removed with MediaPipe’s segmentation mask (CPU) and the live child is placed inside the illustrated world as the character. Used in Lava, Grumble, Sky, Jungle, Dance and Ninja. If segmentation is unavailable, a tracked-joint silhouette is used as a reliable fallback.
+- **Cartoon body + real face (MODE A+)** — the original illustrated character, clothes, hair, accessories, proportions and animation are preserved; only a live, oval-masked crop of the player’s face is drawn inside the original head. Used in Lava, Grumble, Sky, Jungle, Dance and Ninja. No full-body segmentation and no full-body photographic avatar. If the face is not reliably in frame, the original cartoon face remains.
 - **Live player playground (MODE B)** — the full mirrored camera becomes the stage, with game graphics and light layers over it. Used in Bubble Storm, Magic Paint, the CREATE studios and EXPLORE worlds.
 - **Illustrated world** — when the camera is hidden or absent, a drawn character takes over. A parent can switch **Live player** off in the Parents' corner at any time.
 
-The live compositor is shared by all experiences (`src/vision/visuals.ts`), so camera capture, mirroring, cover-fitting, precise masks and glowing tracked outlines behave consistently. The face and body crop is smoothed and never stretched; each player keeps their own stable slot.
+The live compositor is shared by all experiences (`src/vision/visuals.ts`), so camera capture, mirroring, face cropping and glowing tracked outlines behave consistently. Each player keeps a stable slot; the face crop is smoothed, oval-masked, never stretched and snaps safely on a slot change.
 
 A **persistent live camera thumbnail** sits in the corner of every experience. It is the real video (letterboxed to preserve proportions), with a camera-active dot, detected people and hands, posture/tracking status and optional hand landmarks. Parents can hide it, move it between corners and resize it. It is not a second camera stream.
 
@@ -198,7 +198,7 @@ Even the PLAY worlds receive a quiet body-music layer: jumps, crouches, arm-open
 - `src/vision/posture.ts` — standing / seated / reclining estimate with confidence, hysteresis, upper-body-only fallback and a parent override.
 - `src/vision/movement.ts` — calibration + temporal smoothing + jump/land, crouch, lean, arms-up/wide, reach, running cadence, motion energy.
 - `src/vision/multiplayer.ts` — stable two-player slots, identity matching, per-player movement summaries.
-- `src/vision/visuals.ts` — the shared live compositor: mirror, graded video, segmentation cut-outs, joint-silhouette fallback, glowing body outlines and a smoothed, unstretched face/body crop.
+- `src/vision/visuals.ts` — the shared live compositor: full-screen mirror, graded video, face-only crop for cartoon characters, glowing body outlines and a smoothed, unstretched face crop.
 - `src/vision/sim.ts` — explicitly labelled keyboard/mouse demo source. Never presented as tracking.
 
 Movement is measured relative to a two-second standing calibration, with forgiving thresholds and hysteresis. Duplicate camera frames are ignored; when tracking is lost the session pauses and auto-resumes when the child returns.
@@ -254,14 +254,14 @@ Bundled locally in `public/models` and `public/wasm`:
 - MediaPipe wasm loader + binary (Apache-2.0)
 - MediaPipe Pose Landmarker + Hand Landmarker models (Apache-2.0)
 
-Pose runs on CPU/WASM so segmentation masks are read back reliably; GPU is a fallback. After the first visit the build injects the hashed JS/CSS into the service-worker precache and the model/wasm are cached, so camera play works offline.
+Pose tracking prefers GPU with CPU/WASM fallback; full-body segmentation masks are no longer requested. After the first visit the build injects the hashed JS/CSS into the service-worker precache and the model/wasm are cached, so camera play works offline.
 
 ### Tests
 
 - Unit tests (17): movement calibration, jump/crouch/arms/lean/reach/running, stable two-player identity through a crossing, posture standing/seated/upper-body/override, hand fallback, math, scoring, RNG.
 - Browser smoke: startup, four categories, all 21 cards, safety, camera setup, calibration, demo flow, all PLAY games to completion, open-ended CREATE/EXPLORE sessions, all 8 LAZY worlds, results, save artwork, pause, parent sheet, live-camera toggle, camera preview controls, break, fullscreen, camera denial, tracking loss/recovery, mid-game demo fallback, local recording/preview/download, offline reload, resolutions 720p→4K.
-- Vision: the MediaPipe pose test image (`tests/fixtures/pose.jpg`, Apache-2.0) is sent through the real model; both Lite and Full models return 33 landmarks, segmentation masks and movement mapping. A CC0 hand photograph is looped through the fake webcam to verify the real Hand Landmarker detects a hand and classifies an open palm. A composite two-person feed verifies two stable player slots.
-- Camera video is simulated with a fake webcam Y4M built from that test image for the tracking-loss, precise-cut-out, two-player and calibration runs. Physical webcam/projector hardware was not available in the build environment; that limitation is stated in the final report.
+- Vision: the MediaPipe pose test image (`tests/fixtures/pose.jpg`, Apache-2.0) is sent through the real model; both Lite and Full models return 33 landmarks and movement mapping. A CC0 hand photograph is looped through the fake webcam to verify the real Hand Landmarker detects a hand and classifies an open palm. A composite two-person feed verifies two stable player slots and two face crops.
+- Camera video is simulated with a fake webcam Y4M built from that test image for the tracking-loss, face-crop, two-player and calibration runs. Physical webcam/projector hardware was not available in the build environment; that limitation is stated in the final report.
 
 See [`docs/DESIGN.md`](docs/DESIGN.md), [`docs/TESTING.md`](docs/TESTING.md) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
@@ -305,7 +305,7 @@ Runtime: original WALLPLAY code (MIT), MediaPipe Tasks Vision, pose and hand mod
 
 - Real physical webcam + projector testing was not possible in this environment. The full pipeline was exercised with a synthetic webcam feed built from MediaPipe's Apache-2.0 pose test image, including calibration, arms-wide detection, tracking loss and recovery.
 - Extreme poses, very low light and distant full-body setups can reduce tracking. The games are tuned to stay playable; the setup screen guides positioning.
-- Semantic segmentation is used for precise cut-outs where the CPU mask is readable; if it is not, the compositor falls back to a tracked-joint silhouette. This is intentionally not described as perfect background removal.
+- Platform games keep the original cartoon body and integrate only an oval-masked face crop. A turned head, extreme occlusion or missing eye/ear landmarks leaves the original cartoon face in place. This is intentionally not described as perfect face tracking.
 - Two-player tracking is stable for normal play but can swap roles in extreme crossing/occlusion; the OPEN studios keep a short grace period and re-acquire by proximity.
 - All PLAY games remain single-player-first; co-op is strongest in Bubble Storm, Dance's second dancer and the CREATE/EXPLORE studios.
 - Portrait phones are supported (scrollable home, stacked setup) but the experience is designed for a 16:9 wall.

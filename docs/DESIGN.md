@@ -162,13 +162,13 @@ The card language changes: OPEN PLAY replaces star ratings for the open experien
 `CameraVisuals` is the shared compositor used by every experience.
 
 - **MIRROR**: full-screen, mirrored, cover-fitted video with colour washes, vignette, live instrumentation and a soft mix into the world.
-- **CUT-OUT**: the child is extracted from the room and placed as the character in the illustrated world. The preferred method is MediaPipe's pose segmentation mask read on CPU; a tracked-joint silhouette is the fallback. The cut-out inherits a world glow, a soft film grade and the game's scale.
+- **FACE**: the original cartoon body, clothes, hair, proportions and animation are kept. Only one oval-masked live crop of the player's real face is drawn inside the original cartoon head. No full-body segmentation, no photographic avatar, no artificial face. If the face is not reliably in frame, the original cartoon face stays. The crop is smoothed and resets on a player-slot change.
 - **HIDDEN**: a drawn character takes over; the parent can hide live projection without disabling tracking.
 
 Every game chooses a mode:
-Lava, Grumble, Sky, Jungle, Dance and Ninja use CUT-OUT; Bubble Storm and Magic Paint use MIRROR; Body Orchestra, Music Garden, Light Studio, Generative Universe and Living Sculpture use MIRROR; a second dancer in Dance uses a live cut-out overlay.
+Lava, Grumble, Sky, Jungle, Dance and Ninja use FACE; Bubble Storm and Magic Paint use MIRROR; Body Orchestra, Music Garden, Light Studio, Generative Universe and Living Sculpture use MIRROR; a second dancer in Dance gets a second cartoon body with its own face crop.
 
-The compositor deliberately avoids pretending to understand more than it does. It never labels joint silhouettes as semantic background removal; precise cut-outs are only used when the mask is readable, and the fallback is visually graceful.
+The compositor deliberately avoids pretending to understand more than it does. A face is only shown when the head geometry is inside the frame; otherwise the original cartoon face is used.
 
 ## 12. Movement becomes music
 
@@ -222,8 +222,8 @@ A parent can pause and choose **Record a 20s moment**. The recorder captures the
 - A separate `#wall-preview` canvas in every game shows the real video from the one shared `Camera` element. It uses `contain` fitting so the original proportions are never stretched or over-cropped.
 - The preview reports camera-live, people, hands (or pose wrists if the hand model is unavailable), posture and tracking state. It never shows a frozen frame: losing the stream switches it to an explicit "camera off" explanation.
 - Parents can hide, resize (11–30% of the short viewport edge) and move it between four corners. It is hidden while the Parents' sheet is open and on the setup screen, where the large camera check already shows the stream.
-- The immersive mains are unchanged: cut-out games keep their live face/body cut-outs, and mirror games keep the full-frame live image.
-- `CameraVisuals` now smooths the per-player crop window (34% convergence per frame) before painting the cut-out. The crop remains 1:1, so faces are neither stretched nor reconstructed; a flickering wrist no longer makes the face jump in scale.
+- The immersive mains are unchanged: platform games keep their original cartoon bodies and only the face is live; mirror games keep the full-frame live image.
+- `CameraVisuals` smooths the per-player face window (30% convergence per frame) and snaps on a large slot change. The crop remains 1:1, oval-masked and unstretched; hair and head outline are drawn over it.
 
 ## 18. UX additions
 

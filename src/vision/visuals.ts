@@ -26,6 +26,9 @@ export interface CutoutOptions {
 
 const CW = 320;
 const CH = 480;
+/** Face crop canvas: taller than wide, matching a real face's proportions. */
+const FCW = 256;
+const FCH = 280;
 
 /**
  * Shared live-camera compositor.
@@ -48,6 +51,9 @@ export class CameraVisuals {
   private masks: MPMask[] = [];
   private cutBounds = Array.from({ length: 2 }, () => ({ minX: 0, maxX: 1, minY: 0, maxY: 1, init: false }));
   private cutLast = Array.from({ length: 2 }, () => ({ cx: 0.5, cy: 0.5, span: 0.6, init: false }));
+  private faceCanvases: HTMLCanvasElement[] = [];
+  private faceCtx: CanvasRenderingContext2D[] = [];
+  private faceBounds = Array.from({ length: 2 }, () => ({ cx: 0.5, cy: 0.3, w: 0.14, init: false }));
 
   constructor(camera: Camera | null, source: 'camera' | 'demo', settings: Settings) {
     this.camera = camera;
@@ -63,6 +69,9 @@ export class CameraVisuals {
       const pm = makeCanvas(CW, CH);
       this.preciseMaskCanvases.push(pm);
       this.preciseMaskCtx.push(pm.getContext('2d')!);
+      const f = makeCanvas(FCW, FCH);
+      this.faceCanvases.push(f);
+      this.faceCtx.push(f.getContext('2d')!);
     }
   }
 
@@ -131,6 +140,83 @@ export class CameraVisuals {
    * Draw a live cut-out of the player at a game position, sized to the game's
    * avatar height. Returns false if there is no reliable live video/body.
    */
+  /**
+   * Crop the real face for a cartoon head. This is the only webcam imagery
+   * that enters a character in the platform games: the cartoon body, clothes,
+   * hair and outline all remain original. Returns null when the face is not
+   * reliably inside the frame, so the original cartoon face stays visible.
+   */
+  faceFor(pose: PosePoints, slot = 0): HTMLCanvasElement | null {
+    if (!this.active) return null;
+    const head = pose.head;
+    if (!head || head.x < 0.05 || head.x > 0.95 || head.y < 0.03 || head.y > 0.75) return null;
+    const video = this.camera!.video;
+    const vw = video.videoWidth || 4;
+    const vh = video.videoHeight || 3;
+    const shoulderW = Math.hypot(pose.lShoulder.x - pose.rShoulder.x, pose.lShoulder.y - pose.rShoulder.y);
+    const headNeck = Math.hypot(head.x - pose.neck.x, head.y - pose.neck.y);
+    const eyeMid = { x: (pose.lEye.x + pose.rEye.x) / 2, y: (pose.lEye.y + pose.rEye.y) / 2 };
+    const eyeDist = Math.hypot(pose.lEye.x - pose.rEye.x, pose.lEye.y - pose.rEye.y);
+    const earDist = Math.hypot(pose.lEar.x - pose.rEar.x, pose.lEar.y - pose.rEar.y);
+    const faceMinX = Math.min(pose.lEar.x, pose.rEar.x, pose.nose.x);
+    const faceMaxX = Math.max(pose.lEar.x, pose.rEar.x, pose.nose.x);
+    const faceSpan = faceMaxX - faceMinX;
+    // Degenerate/missing eye-ear geometry means no trustworthy face crop:
+    // keep the original cartoon face rather than showing an arbitrary photo.
+    if (faceSpan < 0.008 && eyeDist < 0.006) return null;
+    const faceGeom = Math.max(faceSpan * 1.35, eyeDist * 2.4, shoulderW * 0.38);
+    const base = clamp(faceGeom > 0.03 ? faceGeom : Math.max(shoulderW * 0.45, headNeck * 0.95), 0.055, 0.19);
+    const fw = base;
+    const fh = base * 1.09;
+    const rawCx = faceSpan > 0.008 ? (faceMinX + faceMaxX) / 2 : head.x;
+    const rawCy = eyeMid.y + base * 0.1;
+    const fb = this.faceBounds[slot % 2];
+    if (!fb.init || Math.abs(rawCx - fb.cx) > 0.24 || Math.abs(base - fb.w) > 0.1) {
+      fb.cx = rawCx;
+      fb.cy = rawCy;
+      fb.w = base;
+      fb.init = true;
+    } else {
+      const k = 0.3;
+      fb.cx += (rawCx - fb.cx) * k;
+      fb.cy += (rawCy - fb.cy) * k;
+      fb.w += (base - fb.w) * k;
+    }
+    const w = fb.w;
+    const h = w * 1.09;
+    const x0 = clamp(fb.cx - w / 2, 0, 1);
+    const x1 = clamp(fb.cx + w / 2, 0, 1);
+    const y0 = clamp(fb.cy - h / 2, 0, 1);
+    const y1 = clamp(fb.cy + h / 2, 0, 1);
+    if (x1 - x0 < 0.035 || y1 - y0 < 0.035) return null;
+    const c = this.faceCtx[slot % 2];
+    c.clearRect(0, 0, FCW, FCH);
+    c.save();
+    c.translate(FCW, 0);
+    c.scale(-1, 1);
+    c.drawImage(video, (1 - x1) * vw, y0 * vh, (x1 - x0) * vw, (y1 - y0) * vh, 0, 0, FCW, FCH);
+    c.restore();
+    // Soft oval mask: no rectangular photo edge is ever visible.
+    c.save();
+    c.globalCompositeOperation = 'destination-in';
+    c.translate(FCW / 2, FCH / 2);
+    c.scale(1, FCH / FCW);
+    const g = c.createRadialGradient(0, 0, FCW * 0.2, 0, 0, FCW * 0.5);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(0.82, 'rgba(0,0,0,1)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g;
+    c.fillRect(-FCW, -FCW, FCW * 2, FCW * 2);
+    c.restore();
+    // Warm illustration grade, very light so the real face stays recognisable.
+    c.save();
+    c.globalCompositeOperation = 'soft-light';
+    c.fillStyle = 'rgba(255, 210, 165, 0.2)';
+    c.fillRect(0, 0, FCW, FCH);
+    c.restore();
+    return this.faceCanvases[slot % 2];
+  }
+
   drawCutout(
     ctx: CanvasRenderingContext2D,
     pose: PosePoints,

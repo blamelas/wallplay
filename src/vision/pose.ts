@@ -79,17 +79,17 @@ export class PoseTracker {
         minPoseDetectionConfidence: 0.45,
         minPosePresenceConfidence: 0.45,
         minTrackingConfidence: 0.4,
-        // CPU inference keeps the segmentation mask readable across WebGL
-        // implementations; the joint silhouette remains as a fallback.
-        outputSegmentationMasks: true,
+        // No full-body segmentation is needed now: platform characters keep
+        // their cartoon body and only the face is cropped from the video.
+        outputSegmentationMasks: false,
       });
     try {
-      this.landmarker = await make('CPU');
-      this.delegate = 'CPU';
-    } catch (err) {
-      console.warn('CPU vision unavailable, falling back to GPU', err);
       this.landmarker = await make('GPU');
       this.delegate = 'GPU';
+    } catch (err) {
+      console.warn('GPU vision unavailable, falling back to CPU', err);
+      this.landmarker = await make('CPU');
+      this.delegate = 'CPU';
     }
     // Warm up with a blank frame so the first real detection is quick.
     try {

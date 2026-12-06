@@ -43,6 +43,11 @@ function convert(lm: Landmarks): { pose: PosePoints; center: number; height: num
   const ankles = mid(la, ra);
   const pose: PosePoints = {
     head,
+    nose: pt(L(NOSE)),
+    lEye: pt(L(2)),
+    rEye: pt(L(5)),
+    lEar: pt(L(LEAR)),
+    rEar: pt(L(REAR)),
     neck: { x: shoulders.x, y: shoulders.y + 0.015 },
     lShoulder: ls, rShoulder: rs,
     lElbow: pt(L(LE)), rElbow: pt(L(RE)),

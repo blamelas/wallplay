@@ -453,24 +453,18 @@ export class SkyGame implements Game {
     ctx.moveTo(-16, -8);
     ctx.bezierCurveTo(-70, -24, -130, 4, -190, -12);
     ctx.stroke();
-    const live = host.camera.active && host.body.present
-      ? host.camera.drawCutout(ctx, host.body.pose, 0, 70, 178, {
-          glowColor: '#FFD166', glow: 30, slot: 0, lean: 0,
-        })
-      : false;
-    if (!live) {
-      drawKid(ctx, {
-        x: 0,
-        footY: 62,
-        height: 158,
-        t: this.t,
-        air: 0.6,
-        armsWide: true,
-        lean: 0,
-        glow: 0.5,
-        palette: undefined,
-      });
-    }
+    drawKid(ctx, {
+      x: 0,
+      footY: 62,
+      height: 158,
+      t: this.t,
+      air: 0.6,
+      armsWide: true,
+      lean: 0,
+      glow: 0.5,
+      palette: undefined,
+      face: host.body.present ? host.camera.faceFor(host.body.pose, 0) : null,
+    });
     ctx.restore();
   }
 

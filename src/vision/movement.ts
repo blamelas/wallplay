@@ -145,6 +145,11 @@ export class MovementEngine {
     const neck = { x: (ls.x + rs.x) / 2, y: (ls.y + rs.y) / 2 + 0.015 };
     const pose: PosePoints = {
       head: { x: 1 - head.x, y: head.y },
+      nose: { x: 1 - nose.x, y: nose.y },
+      lEye: { x: 1 - L(2).x, y: L(2).y },
+      rEye: { x: 1 - L(5).x, y: L(5).y },
+      lEar: { x: 1 - le.x, y: le.y },
+      rEar: { x: 1 - re.x, y: re.y },
       neck: { x: 1 - neck.x, y: neck.y },
       lShoulder: { x: 1 - ls.x, y: ls.y },
       rShoulder: { x: 1 - rs.x, y: rs.y },
