@@ -1,0 +1,18 @@
+import { chromium } from 'playwright';
+const browser=await chromium.launch({channel:'chrome',headless:true});
+const ctx=await browser.newContext({viewport:{width:1280,height:720}});
+const page=await ctx.newPage();
+const errors=[]; page.on('pageerror',e=>errors.push(e.message));
+await page.goto('https://wallplay-ruddy.vercel.app/',{waitUntil:'networkidle'});
+const sw=await page.evaluate(async()=>{await navigator.serviceWorker.ready; const keys=await caches.keys(); const c=await caches.open(keys[0]); const urls=(await c.keys()).map(r=>new URL(r.url).pathname); return {keys, count:urls.length, docs:urls.filter(u=>u.includes('docs')||u.includes('licenses')), assets:urls.filter(u=>u.includes('/assets/'))};});
+console.log('SW',sw);
+await ctx.setOffline(true);
+const r1=await page.goto('https://wallplay-ruddy.vercel.app/docs',{waitUntil:'domcontentloaded'}).catch(e=>{console.log('docs err',e.message);return null;});
+console.log('docs', r1?.status(), (await page.title()).slice(0,40));
+await page.screenshot({path:'/tmp/offline-docs.png'});
+const r2=await page.goto('https://wallplay-ruddy.vercel.app/licenses',{waitUntil:'domcontentloaded'}).catch(e=>{console.log('lic err',e.message);return null;});
+console.log('licenses', r2?.status(), (await page.title()).slice(0,40));
+const r3=await page.goto('https://wallplay-ruddy.vercel.app/',{waitUntil:'domcontentloaded'}).catch(e=>null);
+console.log('home offline', r3?.status(), (await page.title()).slice(0,40));
+console.log('errors',errors.slice(0,5));
+await browser.close();

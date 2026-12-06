@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Licences — WALLPLAY</title>
+    <meta name="theme-color" content="#171029" />
+    <style>
+      @font-face { font-family: 'Baloo 2'; font-weight: 400 800; font-display: swap; src: url('/fonts/baloo2-latin.woff2') format('woff2'); }
+      @font-face { font-family: 'Nunito'; font-weight: 400 900; font-display: swap; src: url('/fonts/nunito-latin.woff2') format('woff2'); }
+      :root { --night:#171029; --cream:#fff4dd; --gold:#ffd166; --mint:#7be0c3; --coral:#ff7a5c; --lilac:#b79cff; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; min-height: 100vh; background:
+          radial-gradient(110% 80% at 80% 0%, rgba(183,156,255,.14), transparent 60%),
+          radial-gradient(90% 70% at 10% 20%, rgba(255,122,92,.1), transparent 55%),
+          var(--night);
+        color: var(--cream); font-family: 'Nunito', system-ui, sans-serif; line-height: 1.65;
+        padding: clamp(18px, 4vw, 64px);
+      }
+      main { max-width: 860px; margin: 0 auto; }
+      a { color: var(--mint); }
+      h1 { font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: clamp(34px, 6vw, 60px); line-height: 1; margin: 0 0 .2em; }
+      h2 { font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: clamp(22px, 3.4vw, 32px); margin: 1.8em 0 .4em; color: var(--gold); }
+      p, li { font-weight: 600; color: rgba(255,244,221,.78); }
+      strong { color: var(--cream); }
+      .card { background: rgba(255,244,221,.05); border: 1px solid rgba(255,244,221,.12); border-radius: 24px; padding: clamp(18px, 3vw, 32px); margin-top: 28px; }
+      .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; font-family: 'Baloo 2', sans-serif; font-weight: 800; letter-spacing: .02em; }
+      .brand img { width: 46px; height: 46px; }
+      .brand a { color: var(--cream); text-decoration: none; }
+      .kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .2em; color: var(--coral); font-weight: 900; }
+      ul { padding-left: 1.2em; }
+      code { background: rgba(255,244,221,.1); padding: .12em .4em; border-radius: 6px; font-size: .92em; }
+      .licence-link { display: inline-block; margin: 4px 10px 4px 0; padding: .35em .8em; border: 1px solid rgba(255,244,221,.2); border-radius: 999px; text-decoration: none; font-weight: 800; font-size: 13px; }
+      .licence-link:hover { background: rgba(255,244,221,.1); }
+      footer { margin-top: 48px; font-size: 13px; color: rgba(255,244,221,.45); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand"><img src="/icons/icon.svg" alt="" /><a href="/">WALLPLAY</a></div>
+      <div class="kicker">Free and open source</div>
+      <h1>Licences &amp; credits</h1>
+      <p>WALLPLAY is built entirely with free, open-source software and original assets. No paid APIs, subscriptions, commercial SDKs, tracking services or proprietary runtimes are used at play time.</p>
+
+      <h2>WALLPLAY itself</h2>
+      <div class="card">
+        <p><strong>Original application code, artwork and sound design</strong> — MIT License, Copyright © 2026 WALLPLAY contributors.</p>
+        <p>The artwork is drawn procedurally with the Canvas 2D API. The music and sound effects are synthesised at runtime with the Web Audio API. No stock images, emoji graphics, third-party music, audio samples or paid asset libraries are included.</p>
+        <a class="licence-link" href="/licenses/wallplay-MIT.txt">MIT licence text</a>
+      </div>
+
+      <h2>Computer vision</h2>
+      <div class="card">
+        <p><strong>MediaPipe Tasks Vision</strong> — Apache License 2.0, Copyright Google LLC. The runtime is bundled locally in <code>/wasm</code>; no CDN requests are made at runtime.</p>
+        <p><strong>MediaPipe Pose Landmarker models</strong> (<code>pose_landmarker_lite.task</code>, <code>pose_landmarker_full.task</code>) — Apache License 2.0, distributed by Google as part of the MediaPipe model collection. Models are bundled locally in <code>/models</code>.</p>
+        <p>All pose inference runs inside the browser tab on the device. No camera frames, landmarks, images or recordings are uploaded or stored.</p>
+        <a class="licence-link" href="/licenses/mediapipe-LICENSE.txt">Apache 2.0 text</a>
+        <a class="licence-link" href="/licenses/mediapipe-NOTICE.txt">MediaPipe NOTICE</a>
+        <a class="licence-link" href="https://github.com/google-ai-edge/mediapipe" target="_blank" rel="noopener">Upstream source</a>
+      </div>
+
+      <h2>Typefaces</h2>
+      <div class="card">
+        <p><strong>Baloo 2</strong> by Ek Type — SIL Open Font License 1.1. Self-hosted as a WOFF2 file.</p>
+        <p><strong>Nunito</strong> by the Nunito Project Authors — SIL Open Font License 1.1. Self-hosted as a WOFF2 file.</p>
+        <a class="licence-link" href="/licenses/baloo2-OFL.txt">Baloo 2 OFL</a>
+        <a class="licence-link" href="/licenses/nunito-OFL.txt">Nunito OFL</a>
+      </div>
+
+      <h2>Build &amp; test tooling (not shipped)</h2>
+      <div class="card">
+        <p><strong>Vite</strong> (MIT), <strong>TypeScript</strong> (Apache-2.0), <strong>Vitest</strong> (MIT) and <strong>Playwright</strong> (Apache-2.0) are used only for development, testing and building. They are not part of the runtime experience.</p>
+      </div>
+
+      <h2>No hidden services</h2>
+      <div class="card">
+        <p>There are no analytics, advertising, cookies for tracking, accounts, chat, public leaderboards, payment flows, AI API calls or telemetry. The app works offline after the first successful load, with all assets served from this origin. Hosting is a static site with no server-side processing.</p>
+      </div>
+
+      <footer>WALLPLAY · Step in. Play big. · <a href="/">Back to the playground</a> · <a href="/docs.html">How it works</a> · <a href="https://github.com/blamelas/wallplay" target="_blank" rel="noopener">Source</a></footer>
+    </main>
+  </body>
+</html>

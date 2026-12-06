@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How WALLPLAY works</title>
+    <meta name="theme-color" content="#171029" />
+    <style>
+      @font-face { font-family: 'Baloo 2'; font-weight: 400 800; font-display: swap; src: url('/fonts/baloo2-latin.woff2') format('woff2'); }
+      @font-face { font-family: 'Nunito'; font-weight: 400 900; font-display: swap; src: url('/fonts/nunito-latin.woff2') format('woff2'); }
+      :root { --night:#171029; --cream:#fff4dd; --gold:#ffd166; --mint:#7be0c3; --coral:#ff7a5c; --lilac:#b79cff; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; min-height: 100vh; background:
+          radial-gradient(110% 80% at 80% 0%, rgba(183,156,255,.14), transparent 60%),
+          radial-gradient(90% 70% at 10% 20%, rgba(255,122,92,.1), transparent 55%),
+          var(--night);
+        color: var(--cream); font-family: 'Nunito', system-ui, sans-serif; line-height: 1.65;
+        padding: clamp(18px, 4vw, 64px);
+      }
+      main { max-width: 900px; margin: 0 auto; }
+      a { color: var(--mint); }
+      h1 { font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: clamp(34px, 6vw, 60px); line-height: 1; margin: 0 0 .2em; }
+      h2 { font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: clamp(22px, 3.4vw, 32px); margin: 1.9em 0 .4em; color: var(--gold); }
+      h3 { font-family: 'Baloo 2', sans-serif; font-size: 1.15em; margin: 1.3em 0 .2em; color: var(--cream); }
+      p, li { font-weight: 600; color: rgba(255,244,221,.78); }
+      strong { color: var(--cream); }
+      .card { background: rgba(255,244,221,.05); border: 1px solid rgba(255,244,221,.12); border-radius: 24px; padding: clamp(18px, 3vw, 32px); margin-top: 24px; }
+      .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; font-family: 'Baloo 2', sans-serif; font-weight: 800; letter-spacing: .02em; }
+      .brand img { width: 46px; height: 46px; }
+      .brand a { color: var(--cream); text-decoration: none; }
+      .kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .2em; color: var(--coral); font-weight: 900; }
+      ul { padding-left: 1.2em; }
+      table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+      td, th { text-align: left; padding: 8px 6px; border-bottom: 1px solid rgba(255,244,221,.1); vertical-align: top; }
+      th { font-family: 'Baloo 2', sans-serif; color: var(--gold); }
+      code { background: rgba(255,244,221,.1); padding: .12em .4em; border-radius: 6px; font-size: .92em; }
+      .demo { border-color: rgba(255,209,102,.35); background: rgba(255,209,102,.08); }
+      footer { margin-top: 48px; font-size: 13px; color: rgba(255,244,221,.45); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand"><img src="/icons/icon.svg" alt="" /><a href="/">WALLPLAY</a></div>
+      <div class="kicker">A whole-body playground</div>
+      <h1>How it works</h1>
+      <p>WALLPLAY turns a laptop, a webcam and a projected wall into a living game world. The child's body becomes the controller: jumping, crouching, leaning, reaching and running in place all change what happens on the wall.</p>
+
+      <h2>Quick start</h2>
+      <div class="card">
+        <ol>
+          <li><strong>Clear a play area</strong> about two big steps from the wall. Remove chairs, toys and cables from the floor.</li>
+          <li><strong>Put the camera above or below the screen</strong> so the child's head and feet are both visible. A laptop on a low table works well.</li>
+          <li><strong>Project or mirror</strong> the browser window. Press the fullscreen icon (or <code>F</code>).</li>
+          <li><strong>Tap "Use camera"</strong>, allow the camera, stand tall for two seconds, then try a jump, crouch, lean and arms-up.</li>
+          <li><strong>Pick a world</strong> and play. A grown-up can hold the pause button in the top-right corner at any time.</li>
+        </ol>
+        <p>No account, install, email or payment is needed. Use Chrome, Edge, Firefox or Safari. A recent laptop is plenty.</p>
+      </div>
+
+      <h2>Movement vocabulary</h2>
+      <table>
+        <tr><th>Movement</th><th>What it does</th></tr>
+        <tr><td>Jump</td><td>Hops between stones, leaps logs, catches stars.</td></tr>
+        <tr><td>Run in place</td><td>Races Grumble, powers flight, raises music energy.</td></tr>
+        <tr><td>Crouch</td><td>Ducks under branches and fire jets, dives in the sky.</td></tr>
+        <tr><td>Lean left / right</td><td>Steers flight, leans away from wind, chooses jungle paths.</td></tr>
+        <tr><td>Both arms wide</td><td>Soars like a superhero, makes rainbow bridges in paint.</td></tr>
+        <tr><td>Reach up</td><td>Catches sky lanterns, picks fruit, chooses the high path.</td></tr>
+        <tr><td>Whole-body groove</td><td>Matches Momo in the Dance Lab.</td></tr>
+      </table>
+      <p>Detection is deliberately forgiving. The games are tuned so that imperfect tracking still feels like play, not failure. There are no lives or game-over screens; when something goes wrong the world gives a giggle and helps the child back in.</p>
+
+      <h2>The worlds</h2>
+      <div class="card">
+        <h3>Lava Leaper</h3><p>Hop floating stones above a waking lava tide, duck fire jets, and stretch for the sky path.</p>
+        <h3>Grumble Chase</h3><p>Run through a candy meadow while a fuzzy monster tries to give you a hug. Jump gumdrops, duck candy vines, collect berries.</p>
+        <h3>Sky Hero</h3><p>Spread your arms to soar through a sunset, dive, climb and thread golden rings.</p>
+        <h3>Jungle Trek</h3><p>Follow fireflies, leap mossy logs, duck hanging vines, reach golden fruit and choose a river or canopy fork.</p>
+        <h3>Bubble Storm</h3><p>Pop a lagoon of iridescent bubbles with hands, head and feet. Every pop plays a note; combos build a melody.</p>
+        <h3>Dance Lab</h3><p>Copy Momo the star through three rounds of increasingly groovy poses while a forest crowd cheers.</p>
+        <h3>Magic Paint</h3><p>Paint ribbons and flowers with your hands and feet. Stretch wide for a rainbow bridge, jump to bloom.</p>
+        <h3>Ninja Night</h3><p>Train with Sensei Owl: jump rolling stars, duck bamboo, catch lanterns and lean with the wind.</p>
+      </div>
+
+      <h2>Privacy</h2>
+      <div class="card">
+        <p><strong>The camera is local.</strong> Pose estimation runs in the browser using WebAssembly and WebGL. Video frames are not uploaded, recorded, stored or shared. There is no server component at all — the site is static files.</p>
+        <p>There are no accounts, analytics, tracking cookies, advertising, chat, leaderboards, social integrations or payment flows. Progress (stars and settings) is saved only in this browser's local storage. Artwork downloads are off until a grown-up enables them.</p>
+        <p>The only network requests after load are for files from this same site. After the first visit, a service worker caches the app, fonts and local vision model so play works offline.</p>
+      </div>
+
+      <h2>Camera &amp; lighting tips</h2>
+      <div class="card">
+        <ul>
+          <li>Put the child in front of a plain-ish background; avoid a bright window directly behind them.</li>
+          <li>Keep the webcam at roughly chest height, angled slightly down, so head and feet are both in frame.</li>
+          <li>If the "step into view" indicator stays on, move a little closer or raise the camera.</li>
+          <li>Some projectors add latency. That is fine — the games are timed generously and use movement, not reaction to a cursor.</li>
+          <li>Press <code>Esc</code> or hold the pause button if the camera is bumped or the child wanders off.</li>
+        </ul>
+      </div>
+
+      <h2>Demo / no-camera mode</h2>
+      <div class="card demo">
+        <p><strong>Demo mode is a keyboard and mouse stand-in.</strong> It is clearly labelled in-game and is never presented as webcam tracking. Use it to try the product, to test, or when no camera is available.</p>
+        <p><code>A</code>/<code>D</code> move · <code>Space</code> jump · <code>S</code> crouch · <code>W</code> arms up · <code>E</code> arms wide · <code>Q</code>/<code>R</code> reach · mouse paints and pops.</p>
+      </div>
+
+      <h2>For grown-ups</h2>
+      <div class="card">
+        <ul>
+          <li><strong>Difficulty</strong> (Auto, Gentle, Normal, Brave) and automatic difficulty tuning.</li>
+          <li><strong>Session length</strong> with a gentle stretch break; the game stops by itself at the end.</li>
+          <li><strong>Calm mode</strong> reduces flashes, particles and fast motion.</li>
+          <li><strong>Volume buses</strong> for master, music and effects, with mute.</li>
+          <li><strong>Projector safe edge</strong> keeps UI away from overscan.</li>
+          <li><strong>Camera setup</strong> and a choice of light or full tracking model.</li>
+          <li>Hold the pause button (or press <code>Esc</code>) to pause, stop, restart or open the Parents' corner immediately.</li>
+        </ul>
+      </div>
+
+      <h2>Credits</h2>
+      <p>Runs on original TypeScript, Canvas 2D and Web Audio. Body tracking uses <a href="https://github.com/google-ai-edge/mediapipe" target="_blank" rel="noopener">MediaPipe Tasks Vision</a> (Apache-2.0) with local pose models. Type is Baloo 2 and Nunito (SIL OFL). See <a href="/licenses.html">Licences &amp; credits</a> for the full open-source audit.</p>
+      <p>WALLPLAY is free and open source under the MIT licence. No paid services are required to play or host it.</p>
+      <p><a href="https://github.com/blamelas/wallplay" target="_blank" rel="noopener">Browse the source on GitHub</a> · <a href="https://wallplay-ruddy.vercel.app" target="_blank" rel="noopener">Live playground</a></p>
+
+      <footer>WALLPLAY · <a href="/">Back to the playground</a> · <a href="/licenses.html">Licences</a> · <a href="https://github.com/blamelas/wallplay" target="_blank" rel="noopener">Source</a></footer>
+    </main>
+  </body>
+</html>

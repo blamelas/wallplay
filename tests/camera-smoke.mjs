@@ -1,0 +1,26 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+const errors = [];
+page.on('pageerror', e => errors.push('PAGE: '+e.message));
+page.on('console', m => { if (m.type()==='error') errors.push('CONSOLE: '+m.text()); });
+page.on('requestfailed', r => errors.push('REQFAIL: '+r.url()+' '+r.failure()?.errorText));
+await page.goto('http://127.0.0.1:5199/', { waitUntil: 'networkidle' });
+await page.waitForTimeout(700);
+await page.click('[data-action="enter"]');
+await page.waitForTimeout(700);
+await page.click('.card[data-game="lava"]');
+await page.waitForTimeout(600);
+console.log('safety?', await page.locator('[data-screen="safety"]').count());
+await page.screenshot({ path: '/tmp/wp-safety.png' });
+await page.click('[data-action="safety-accept"]');
+await page.waitForTimeout(600);
+console.log('setup?', await page.locator('[data-screen="setup"]').count());
+await page.screenshot({ path: '/tmp/wp-setup-choose.png' });
+await page.click('[data-action="use-camera"]');
+for (let i=0;i<30;i++){ await page.waitForTimeout(1000); const st=await page.evaluate(()=>window.__wallplay.state()); if (i%5===0) console.log('t',i,st.screen,st.inputMode,st.trackerReady,st.cameraActive); if (st.trackerReady || (await page.locator('[data-group="error"]').isVisible())) break; }
+await page.waitForTimeout(1500);
+await page.screenshot({ path: '/tmp/wp-setup-live.png' });
+console.log('errors', errors.slice(0,20));
+console.log('state', JSON.stringify(await page.evaluate(()=>window.__wallplay.state())).slice(0,700));
+await browser.close();

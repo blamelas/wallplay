@@ -1,0 +1,92 @@
+# WALLPLAY — testing notes
+
+All testing was performed locally in Chrome (Playwright, headless) and in production after deployment. The physical webcam/projector hardware was not available in this environment; the camera pipeline was tested with a synthetic webcam feed made from MediaPipe's Apache-2.0 pose test image. That distinction is stated explicitly below.
+
+## Unit tests
+
+`npm test` runs Vitest against pure modules:
+
+- math/easing/clamp helpers
+- deterministic RNG
+- movement engine calibration
+- jump take-off and landing
+- crouch
+- arms wide
+- timing/score helpers
+
+Run: `npm test`.
+
+## Browser automation
+
+Playwright scripts live in `tests/`. They launch the system Chrome channel; no browser download is required.
+
+| Script | What it verifies |
+|---|---|
+| `smoke.mjs` | boot, welcome, enter, home, 8 cards, no console errors |
+| `camera-smoke.mjs` | safety → setup → camera permission → model load → live preview; timestamp fix |
+| `fakecam.mjs` | real pose inference from a fake webcam video, calibration, arms-wide check, start gate, Bubble Storm using detected joints |
+| `allgames.mjs` | every world starts in demo, renders, accepts input, no runtime errors |
+| `playthrough1.mjs` | Lava, Grumble, Bubble Storm (partial), Ninja and Dance played with automation; results and stars |
+| `playthrough2.mjs` | Sky Hero and Jungle Trek played to completion; results |
+| `playthrough3.mjs` | Bubble Storm to 55 pops, Magic Paint to 90 s, artwork download |
+| `loss-break-parents.mjs` | camera tracking loss, auto-recovery, break screen, parent controls |
+| `denial-fallback.mjs` | camera permission denial, demo fallback, mid-game demo fallback, Full model |
+| `vision-check.mjs` | still-image pose inference and movement mapping |
+| `resolutions.mjs` | 720p, 1080p, 1440p, 4K, 4:3, ultrawide, portrait layout and canvas backing size |
+
+### Synthetic camera feed
+
+`tests/fixtures/pose.jpg` is the MediaPipe pose sample (Apache-2.0). A Y4M file was generated from it with ffmpeg and supplied to Chrome via `--use-file-for-fake-video-capture`. This exercises the same local vision code path as a webcam:
+
+- 1 pose, 33 landmarks detected
+- 25–31 ms steady-state inference (Lite model) in this environment, 28–35 ms (Full model)
+- calibration completed
+- arms-wide movement recognised
+- body joints correctly mirror the person in Bubble Storm
+- a video with a blank middle section produced the "Where'd you go?" pause and automatic recovery when the pose returned
+
+Experimental hardware note: **this is simulated camera hardware, not a physical webcam or projector.** Lighting, lens distortion, children's proportions, projector latency and room acoustics could not be physically measured.
+
+## Results observed
+
+- Lava Leaper: 14 stones, 3-star completion, 1,069 embers (15/15 progress after the fix).
+- Grumble Chase: 600 m finish, 503 berries, 2 stars, hug/lead mechanics stable.
+- Sky Hero: 720 m finish, 1,918 stars, 3 stars, 53 fps headless.
+- Jungle Trek: 760 m finish, 583 fruit, 1 star with a no-fruit automation run; 48 fps.
+- Bubble Storm: 55 bubbles, 1,828 points, 3 stars, save-button absent as expected; only 450/850/1400 par.
+- Dance Lab: 12/12 moves, 2,552 beats, 3 stars; all three rounds and finale reached.
+- Magic Paint: 90 s session, 809 points, 2 stars, 29 blooms, PNG download named `wallplay-artwork-YYYY-MM-DD.png`.
+- Ninja Night: 20/20 waves, 895 honour, 2 stars despite combo resets; cue and reaction windows work.
+- Results, play again, another world, parents, break, fullscreen, save artwork all verified.
+- Grumble's catch state verified by idling: hug animation, lead reset and no failure state.
+- Camera setup can be opened from the parent sheet; tracking loss and mid-game demo fallback were verified.
+- Raised-hand body cursor verified with a 30° rotated pose feed (wrist cursor, dwell outline, card activation).
+- Large-screen layout verified at 4K: cards 651 px wide, type scaled, 4K HUD, parent sheet and results scaled.
+
+## Visual QA
+
+Screenshots were reviewed at:
+
+- 1280×720 (primary test viewport)
+- 1920×1080, 2560×1440, 3840×2160
+- 1024×768 (4:3)
+- 2560×1080 (ultrawide)
+- 820×1180 (portrait)
+
+Large-screen media rules scale cards, type, HUD, sheets and modals at ≥2000 px CSS width. 4K cards render at 1280×768 backing art for crispness. No overflow was found at 16:9/4:3/ultrawide after fixes; portrait remains scrollable by design.
+
+## Production checks
+
+- `npm run build` (TypeScript strict + Vite) succeeds.
+- Service worker installs; a fresh visit followed immediately by offline reload works **without a second online visit**. The build injects the hashed JS/CSS names into the service-worker precache, and the model/wasm/fonts are in the same cache. Offline camera setup was verified against the synthetic webcam feed.
+- No external runtime requests: fonts, models, wasm, JS, CSS and icons are same-origin.
+- Vercel production URL returns HTTPS and static assets with correct MIME types; camera permission works on HTTPS.
+- Security headers (CSP, Permissions-Policy, Referrer-Policy, nosniff) applied and verified.
+
+## Known gaps
+
+- No physical webcam/projector/room test.
+- Tracking accuracy for children, unusual clothing, low light and two players was not physically measured; thresholds are deliberately forgiving.
+- Safari/Firefox were not exercised in this run (Chrome only), though the code uses standard APIs with WebGL/WASM fallbacks.
+- The home body cursor was exercised with a rotated pose feed: one hand is detected as a point, the cursor appears at the wrist, the Sky Hero card gains its dwell outline, and after 1.15 s the card activates the safety/play flow.
+- Audio was verified running (AudioContext state, no errors) but not auditioned on room speakers/projector.

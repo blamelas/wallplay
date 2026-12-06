@@ -1,0 +1,140 @@
+# WALLPLAY — creative & technical design
+
+## 1. The idea
+
+A living-room wall becomes a storybook world. The child is not controlling an avatar with a mouse; their body *is* the main character. The design brief was to make a physical playground that a three-year-old can start without reading and a ten-year-old still finds challenging.
+
+The experience is built on three commitments:
+
+1. **Movement first.** Every game is designed around real body verbs — jump, crouch, lean, reach, run in place, spread arms, dance. Hand gestures alone would not create the playground feeling.
+2. **No failure states.** A missed jump, a bump or a lost camera becomes a giggle, a soft sound and a way back in. Difficulty adapts. There are no lives, timers that shame, or game-over screens.
+3. **A wall, not a phone.** Huge silhouettes, high contrast, a 900-unit logical stage, 720p → 4K, safe edges for projector overscan, and a UI that reads from across a room.
+
+## 2. Art direction
+
+**“Hand-printed storybook arcade.”** Deep plum night, warm paper cream, apricot sunlight, coral, mint and gold. Shapes are thick, rounded and organic; outlines are dark plum; silhouettes are designed to be recognised from several metres away. The world is lit like a picture book at bedtime, not like a corporate dashboard.
+
+- **Mascots:** Pip (a moon-faced cloud with a star antenna) hosts menus and pauses; the Lantern Kid (cream head, coral scarf, teal explorer suit) is the player; Grumble is a fuzzy purple hug-monster; Momo is a five-pointed dance star; Sensei Owl trains ninjas.
+- **Texture:** subtle paper grain, layered vignettes, glowing embers, stars and fireflies instead of flat gradients.
+- **Typography:** Baloo 2 (SIL OFL) for chunky display; Nunito (SIL OFL) for labels and parent copy. Self-hosted, no CDN.
+- **Originality rules:** no emoji as game graphics, no stock illustrations, no AI image APIs, no generic SaaS gradients, no placeholder art. Every character and prop is drawn in code.
+
+### World identities
+
+| World | Palette / atmosphere | Signature visual |
+|---|---|---|
+| Lava Leaper | obsidian plum, molten coral/gold, ember ash | floating cracked stones over a breathing lava tide, fire geysers |
+| Grumble Chase | peach sunset, candy pink, mint meadow | lollipop trees, gumdrop rocks, a hugging monster |
+| Sky Hero | apricot → lavender → indigo sunset, star sea | flowing cape, floating islands, golden rings, storm clouds with faces |
+| Jungle Trek | emerald canopy, gold light shafts, cyan fireflies | layered trunks, waterfall, temple at the end, animal audience |
+| Bubble Storm | deep teal lagoon, iridescent pearls, coral silhouettes | body-lit bubble physics, musical pops, caustic light |
+| Dance Lab | midnight prism, magenta curtains, gold spotlights | star-headed Momo, checker stage, silhouette forest crowd |
+| Magic Paint | warm paper, coral/teal/gold ribbons | botanical border, ink blooms, rainbow bridge between hands |
+| Ninja Night | indigo, paper-lantern gold, plum torii | bamboo, moon, Sensei Owl's fan, rolling stars |
+
+### Motion language
+
+- Squash and stretch, never linear: `easeOutBack` for arrivals, `easeOutElastic` for celebrations, damped springs for camera/lean.
+- Every jump has dust; every landing has a burst and a small screen shake; every collectible has a trail; every transition has a soft shape wipe or a scale/fade.
+- The world keeps breathing while idle: lava pulses, fireflies drift, curtains sway, stars twinkle, light beams rotate.
+- Calm mode and `prefers-reduced-motion` cut particles, flashes, shake and fast animation.
+
+## 3. Sound identity
+
+Everything is synthesized at runtime with Web Audio — no samples, no licences to clear.
+
+- **Palette:** warm marimba, glass bells, rubbery pizzicato, airy pads, wooden percussion, sub bass, breathy noise, playful chirps. A DynamicsCompressor keeps peaks tame; volume changes are ramped.
+- **Per-world songs:** tempo, scale, chord progression, bass timbre, pad, arpeggio, drum pattern and ambience all change per world. The scheduler looks ahead 180 ms so the music never stutters.
+- **Reactive:** body motion feeds the music energy, adding percussion layers and melodic answers. Bubble pops choose the next note of a pentatonic melody; combos build chords.
+- **Interaction sounds:** jump, land, pop, coin, star, whoosh, splash, giggle, bonk, shuriken, paint, roar, fanfare, drum. Sounds are short, soft-edged and never sudden or harsh.
+- **Ambience:** night air, fire crackle, wind, jungle birds, water drops, sparkle.
+- **Mixers:** master, music and effects buses; mute; parent-friendly sliders.
+
+## 4. Game design
+
+### Lava Leaper
+A sequence of floating stones with branching high paths. The child jumps to the next stone; arms-up plus jump chooses a higher reward path; crouch dodges fire jets; leaning and waiting is gently discouraged by a rising lava tide. There is an auto-rescue hop, never a death. Score from landings, combos, sky-path bonuses and embers.
+
+### Grumble Chase
+An auto-runner where running in place (or motion energy) is the throttle. Gumdrops are jumped, candy vines are ducked, berries are collected. If Grumble catches up, he hugs — a comic reset, not a failure. Distance and dodges score. A picnic flag marks the finish.
+
+### Sky Hero
+Posture-driven flight: arms wide provides lift, arms up climbs, crouch dives, lean steers. Collect stars, thread rings, avoid grumpy storm clouds. Three sky stages change the palette. The cape and islands are the visual signature.
+
+### Jungle Trek
+An exploratory auto-runner: jump logs, duck vines, reach golden fruit above the head, choose a river or canopy fork by leaning. Fireflies and layered canopy create wonder; the hidden temple is the finish.
+
+### Bubble Storm
+A full-body contact game. Head, hands, hips and feet are circle colliders; bubbles use buoyant, wobbling physics. Golden, rainbow and giant bubbles add surprise; giant bubbles split. Each pop sends a note into a pentatonic melody, with combo chords. Two detected bodies can glow together.
+
+### Dance Lab
+Momo demonstrates a pose for two beats, then the child copies it for four. Match detection is tolerant and time-integrated; holding the shape fills a ring. Three rounds increase tempo and pose variety. The crowd of forest animals claps on the beat.
+
+### Magic Paint
+A giant paper canvas. Hands draw ribbons, feet stamp pigment, jumping grows a flower, open arms build a rainbow bridge. Colour drifts through a curated palette. The finished piece can be downloaded with explicit parent consent.
+
+### Ninja Night
+Sensei Owl throws waves at three heights and a wind swipe. Jump the rolling stars, duck the bamboo, reach the lanterns, lean away from the wind. Large cue badges and a spoken-style prompt make it readable before reading. A gong and fireworks end the training.
+
+### Shared systems
+- Score, combos, floating popups, progress, hints and prompts.
+- Difficulty scaling by setting + in-game performance.
+- Countdown with movement pictograms, pause hold, tracking-loss auto-pause, results and stars.
+- Session length with a gentle stretch break.
+
+## 5. Movement detection
+
+The engine is conservative about what it claims to know.
+
+- **Calibration:** two seconds of calm standing gives median hip/head/ankle/torso/shoulder-width/centre values.
+- **Normalisation:** vertical movement is divided by current body height so moving closer/farther does not create fake jumps. Smoothing is frame-rate independent (exponential damp, ~16/s for joints).
+- **Jump:** lift of hips/feet + upward velocity, hysteresis and a 320 ms cooldown; landing requires the lift to settle for 70 ms. Forgiving thresholds (≈4.5% of body height).
+- **Crouch:** head drop plus torso compression, with a hold to avoid flicker.
+- **Lean:** shoulder displacement from calibrated centre plus shoulder-over-hip tilt, with a dead zone near neutral.
+- **Arms up / wide / reach:** wrist-to-shoulder and wrist-to-head geometry relative to body height.
+- **Running:** alternating ankle lifts produce step events; cadence plus motion energy drives the runner.
+- **Motion:** aggregate joint velocity, used for music energy and pacing.
+- **Two bodies:** MediaPipe outputs up to two poses; the larger is primary, the second is available for co-op visuals.
+- **Stability:** duplicate video frames are skipped; timestamps are forced monotonic; tracking loss decays state instead of snapping.
+
+The demo source is intentionally separate and labelled. It never claims to be camera tracking.
+
+## 6. Performance & projection
+
+- Logic/render separation: all games use a 900-unit-high world; width expands with aspect ratio. The canvas backing store is capped at 2160p and DPR-aware.
+- Adaptive quality drops rendering resolution and particle budget when FPS < ~44; raises it when > ~56. Vision runs at ~15–30 Hz depending on measured inference time, leaving main-thread time for 60 fps animation.
+- Particle pools, precomputed gradients where sensible, cached backgrounds, no external images.
+- Projection affordances: fullscreen, safe edges/overscan slider, huge type, high contrast, no thin lines, minimal labels, calm mode.
+- Tested at 1280×720, 1920×1080, 2560×1440, 3840×2160, 1024×768, 2560×1080 and 820×1180.
+
+## 7. UX journey
+
+1. **Wake the world** (tap; unlocks audio).
+2. **Home garden** — eight illustrated worlds, stars from local play, parent/sound/fullscreen controls, Pip prompt.
+3. **Safety pause** (first time / always / never) — clear floor, two steps back, adult nearby, water & breaks.
+4. **Setup** — camera or demo; privacy copy; camera tips; live preview with skeleton, lighting/distance/centring chips, safe zone.
+5. **Calibration** — stand tall ring, then try four moves; can skip. Start is gated on a usable calibration.
+6. **Countdown** — game title, movement pictograms, 3-2-1.
+7. **Play** — minimal HUD; hints and prompts; hold-to-pause; camera loss auto-pause.
+8. **Results** — positive title, stars, score, best, play again / another world / save artwork / parents.
+9. **Break** — stretch suggestions and a parent override after the session limit.
+
+## 8. Safety & privacy
+
+- No ads, chat, public leaderboards, registration, personal data, analytics, social media or tracking cookies.
+- Camera frames local only; no recordings; no upload endpoints; no server component.
+- Safety checklist and breaks; no strobe/flashing; calm mode; no pressure mechanics.
+- Parent corner is reachable from home and pause; pause can stop the game instantly.
+- Artwork download opt-in.
+- Local data can be reset.
+
+## 9. Engineering decisions
+
+- **Vanilla TypeScript + Vite** rather than a heavy UI framework: the app is a canvas experience with a few screens; this keeps the bundle small and the render loop predictable.
+- **Canvas 2D** rather than a WebGL engine: vector art, particles and procedural drawing cover the needs without a runtime renderer dependency; crisp at 4K due to the logical stage.
+- **MediaPipe Tasks Vision** because it is Apache-2.0, runs locally, handles video, offers lite/full models and has a small API. Models and wasm are self-hosted.
+- **No Matter.js**: the game physics is scripted and forgiving rather than rigid-body; it keeps gameplay readable and avoids dependencies.
+- **Web Audio only**: procedural music and SFX, no sample licensing, no Tone.js dependency.
+- **Static architecture**: no backend, no database, no auth, no secrets. Deployable to any static host.
+
+See `docs/TESTING.md` for what was actually verified.

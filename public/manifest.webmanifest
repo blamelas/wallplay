@@ -1,0 +1,21 @@
+{
+  "name": "WALLPLAY — Step in. Play big.",
+  "short_name": "WALLPLAY",
+  "description": "A whole-body playground for the living-room wall. Jump, duck, reach and dance. Camera stays on your device. Free and open source.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#171029",
+  "theme_color": "#171029",
+  "lang": "en",
+  "categories": ["games", "education", "kids"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

@@ -1,0 +1,17 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+const errors = [];
+page.on('pageerror', e => errors.push('PAGE: '+e.message));
+page.on('console', m => { if (m.type()==='error') errors.push('CONSOLE: '+m.text()); });
+await page.goto('http://127.0.0.1:5199/', { waitUntil: 'networkidle' });
+await page.screenshot({ path: '/tmp/wp-welcome.png' });
+console.log('title', await page.title());
+console.log('welcome text', (await page.locator('#ui').innerText()).slice(0,200));
+await page.click('[data-action="enter"]');
+await page.waitForTimeout(1000);
+await page.screenshot({ path: '/tmp/wp-home.png' });
+console.log('cards', await page.locator('.card').count());
+console.log('errors', errors);
+console.log('state', JSON.stringify(await page.evaluate(()=>window.__wallplay.state())).slice(0,400));
+await browser.close();
