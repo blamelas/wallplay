@@ -112,6 +112,27 @@ describe('movement engine', () => {
     expect(body.lean).toBeLessThan(-0.2);
   });
 
+  it('recognises a one-handed reach', () => {
+    const { m, standing } = calibrated();
+    const reach = over(standing, { 15: { x: 0.42, y: 0.18 } });
+    let body = m.update(reach, 1 / 30);
+    for (let i = 0; i < 6; i++) body = m.update(reach, 1 / 30);
+    expect(body.reach).toBe(true);
+    expect(body.reachSide).toBe(-1);
+  });
+
+  it('detects running cadence from alternating feet', () => {
+    const { m, standing } = calibrated();
+    let body = m.update(standing, 1 / 30);
+    for (let i = 0; i < 80; i++) {
+      const left = i % 12 < 6;
+      const p = over(standing, left ? { 27: { y: 0.84 } } : { 28: { y: 0.84 } });
+      body = m.update(p, 1 / 30);
+    }
+    expect(body.steps).toBeGreaterThan(1);
+    expect(body.running).toBeGreaterThan(0.1);
+  });
+
   it('reports no body when landmarks are missing', () => {
     const { m } = calibrated();
     let body = m.update(null, 1 / 30);
