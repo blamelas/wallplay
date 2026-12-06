@@ -75,13 +75,16 @@ Screenshots were reviewed at:
 
 Large-screen media rules scale cards, type, HUD, sheets and modals at ≥2000 px CSS width. 4K cards render at 1280×768 backing art for crispness. No overflow was found at 16:9/4:3/ultrawide after fixes; portrait remains scrollable by design.
 
-## Production checks
+## Production checks (wallplay-ruddy.vercel.app)
 
 - `npm run build` (TypeScript strict + Vite) succeeds.
 - Service worker installs; a fresh visit followed immediately by offline reload works **without a second online visit**. The build injects the hashed JS/CSS names into the service-worker precache, and the model/wasm/fonts are in the same cache. Offline camera setup was verified against the synthetic webcam feed.
 - No external runtime requests: fonts, models, wasm, JS, CSS and icons are same-origin.
 - Vercel production URL returns HTTPS and static assets with correct MIME types; camera permission works on HTTPS.
 - Security headers (CSP, Permissions-Policy, Referrer-Policy, nosniff) applied and verified.
+- Offline navigation to `/docs` and `/licenses` clean URLs returns 200 from the service-worker cache.
+- No external runtime requests and no console/page errors in the production smoke test.
+- Chrome installability only reported `in-incognito` (the automation context is incognito); manifest, icons and service worker are present in a normal profile.
 
 ## Known gaps
 

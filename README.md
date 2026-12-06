@@ -11,6 +11,21 @@ WALLPLAY turns a webcam and a projected wall into a whole-body playground for ch
 - **Projection-first** — a 900-unit logical stage scales from 720p to 4K and unusual aspect ratios.
 - **8 complete games**, shared movement detector, shared game engine, shared particles, audio and HUD.
 
+![WALLPLAY home](docs/screenshots/home.png)
+
+<table>
+<tr>
+<td><img src="docs/screenshots/bubbles.png" alt="Bubble Storm" /></td>
+<td><img src="docs/screenshots/dance.png" alt="Dance Lab" /></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/lava.png" alt="Lava Leaper" /></td>
+<td><img src="docs/screenshots/ninja.png" alt="Ninja Night" /></td>
+</tr>
+</table>
+
+_More stills: [sky](docs/screenshots/sky.png), [Magic Paint](docs/screenshots/paint.png), [results](docs/screenshots/results.png), [Parents' corner](docs/screenshots/parents.png)._
+
 ## Play
 
 > **Live:** [wallplay-ruddy.vercel.app](https://wallplay-ruddy.vercel.app)
@@ -142,7 +157,7 @@ See [`docs/DESIGN.md`](docs/DESIGN.md), [`docs/TESTING.md`](docs/TESTING.md) and
 │  ├─ licenses.html/docs.html licence + how-it-works pages
 │  └─ manifest.webmanifest
 ├─ tests/                     unit + browser QA scripts, pose fixture
-├─ docs/                      design + testing notes
+├─ docs/                      design + testing notes + screenshots
 ├─ scripts/copy-wasm.mjs
 ├─ vercel.json
 └─ LICENSE / THIRD_PARTY_NOTICES.md
